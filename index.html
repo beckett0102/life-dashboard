@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>生活仪表盘 · 运动 · 学习 · 心情</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for crisp responsive charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F5F7FA',
+            exercise: { DEFAULT: '#10B981', light: '#ECFDF5', dark: '#059669' },
+            study: { DEFAULT: '#3B82F6', light: '#EFF6FF', dark: '#2563EB' },
+            mood: { DEFAULT: '#F59E0B', light: '#FFFBEB', dark: '#D97706' },
+          },
+          boxShadow: {
+            card: '0 2px 12px -2px rgba(15, 23, 42, 0.05), 0 1px 4px -1px rgba(15, 23, 42, 0.03)',
+            nav: '0 -4px 20px rgba(15, 23, 42, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 全局滚动与移动端体验优化 */
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #E5E9F0;
+      color: #1E293B;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+    }
+    /* 隐藏滚动条但保留滚动功能 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 自定义滑块样式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid currentColor;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+    }
+
+    /* 桌面端手机预览外框平滑过渡 */
+    @media (min-width: 640px) {
+      .app-shell {
+        max-width: 430px;
+        height: min(92vh, 880px);
+        border-radius: 40px;
+        border: 8px solid #1E293B;
+        box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35);
+      }
+    }
+    @media (max-width: 639px) {
+      body { background-color: #F5F7FA; }
+      .app-shell {
+        width: 100%;
+        height: 100dvh;
+      }
+    }
+
+    /* Toast 动画 */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translate(-50%, -16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter { animation: slideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    /* 页面切换淡入 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter { animation: fadeIn 0.22s ease-out; }
+  </style>
+</head>
+<body class="flex items-center justify-center sm:min-h-screen sm:p-4">
+
+  <!-- 应用主容器：移动端全屏，桌面端精致手机壳居中 -->
+  <div class="app-shell relative flex flex-col bg-canvas overflow-hidden w-full">
+
+    <!-- 顶部 Toast 提示条（替代 alert） -->
+    <div id="toast" class="hidden fixed sm:absolute top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-800 text-white text-xs font-medium shadow-lg whitespace-nowrap toast-enter"></div>
+
+    <!-- 主内容滚动区域 -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar pb-24">
+
+      <!-- ===================================================== -->
+      <!-- TAB 1: 今日 (Today 录入页) -->
+      <!-- ===================================================== -->
+      <section id="view-today" class="view-enter px-4 pt-5 space-y-4">
+        <!-- 顶部日期与完成率卡片 -->
+        <header class="bg-white rounded-3xl p-4 shadow-card flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="today-weekday" class="text-xs font-semibold text-slate-400 tracking-wide">星期二</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 text-[11px] font-semibold">
+                🔥 连续 <span id="streak-count">1</span> 天
+              </span>
+            </div>
+            <h1 id="today-date-label" class="text-xl font-bold text-slate-800 mt-0.5">12月22日</h1>
+            <p class="text-xs text-slate-400 mt-1">今日已完成 <span id="todo-done-count" class="font-semibold text-slate-700">0</span>/<span id="todo-total-count">0</span> 项待办</p>
+          </div>
+
+          <!-- 进度环 -->
+          <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+            <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#F1F5F9" stroke-width="6"></circle>
+              <circle id="progress-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#10B981" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" class="transition-all duration-500 ease-out"></circle>
+            </svg>
+            <span id="progress-ring-text" class="text-sm font-bold text-slate-800">0%</span>
+          </div>
+        </header>
+
+        <!-- 分组 To-Do List -->
+        <section class="bg-white rounded-3xl p-4 shadow-card space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-800 flex items-center gap-1.5">
+              <span>📋</span> 今日 To-Do
+            </h2>
+            <button id="open-add-todo-btn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-medium active:scale-95 transition">
+              <span>＋</span> 新增任务
+            </button>
+          </div>
+
+          <!-- 内联新增任务表单（默认隐藏） -->
+          <div id="add-todo-panel" class="hidden bg-slate-50 rounded-2xl p-3 space-y-2.5 border border-slate-100">
+            <input id="new-todo-title" type="text" placeholder="输入任务内容，例如：慢跑 5 公里" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
+            <div class="flex items-center gap-2">
+              <select id="new-todo-cat" class="flex-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none">
+                <option value="exercise">🟢 运动</option>
+                <option value="study">🔵 学习</option>
+                <option value="mood">🟡 心情/其他</option>
+              </select>
+              <input id="new-todo-tag" type="text" placeholder="标签如 30min" class="w-28 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button id="cancel-add-todo-btn" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-200/60">取消</button>
+              <button id="confirm-add-todo-btn" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-medium active:scale-95 transition">添加</button>
+            </div>
+          </div>
+
+          <!-- 三组列表容器 -->
+          <div id="todo-groups" class="space-y-3"></div>
+        </section>
+
+        <!-- 三格快录卡 -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-slate-700">⚡ 30秒状态快录</h2>
+            <span class="text-[11px] text-slate-400">填完自动纳入周/月/年分析</span>
+          </div>
+
+          <!-- 1. 运动快录卡 -->
+          <div class="bg-white rounded-3xl p-4 shadow-card border-l-4 border-exercise space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-exercise-light text-exercise flex items-center justify-center text-sm">🏃</span>
+                <span class="font-bold text-slate-800 text-sm">运动</span>
+              </div>
+              <span id="ex-status-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">未记录</span>
+            </div>
+
+            <!-- 类型选择 -->
+            <div class="grid grid-cols-4 gap-2" id="ex-type-group">
+              <button type="button" data-val="有氧" class="ex-type-btn py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-600 transition">有氧</button>
+              <button type="button" data-val="力量" class="ex-type-btn py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-600 transition">力量</button>
+              <button type="button" data-val="步行" class="ex-type-btn py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-600 transition">步行</button>
+              <button type="button" data-val="拉伸" class="ex-type-btn py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-600 transition">拉伸</button>
+            </div>
+
+            <!-- 时长滑块 -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">运动时长</span>
+                <span class="font-bold text-exercise"><span id="ex-duration-val">0</span> 分钟</span>
+              </div>
+              <input id="ex-duration" type="range" min="0" max="120" step="5" value="0" class="w-full bg-emerald-100 text-exercise" />
+            </div>
+
+            <!-- 体感强度 -->
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">体感强度 (1–5)</span>
+              <div class="flex gap-1.5" id="ex-rpe-group">
+                <button type="button" data-val="1" class="ex-rpe-btn w-7 h-7 rounded-lg text-xs font-semibold border border-slate-200 text-slate-500">1</button>
+                <button type="button" data-val="2" class="ex-rpe-btn w-7 h-7 rounded-lg text-xs font-semibold border border-slate-200 text-slate-500">2</button>
+                <button type="button" data-val="3" class="ex-rpe-btn w-7 h-7 rounded-lg text-xs font-semibold border border-slate-200 text-slate-500">3</button>
+                <button type="button" data-val="4" class="ex-rpe-btn w-7 h-7 rounded-lg text-xs font-semibold border border-slate-200 text-slate-500">4</button>
+                <button type="button" data-val="5" class="ex-rpe-btn w-7 h-7 rounded-lg text-xs font-semibold border border-slate-200 text-slate-500">5</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 学习快录卡 -->
+          <div class="bg-white rounded-3xl p-4 shadow-card border-l-4 border-study space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-study-light text-study flex items-center justify-center text-sm">📚</span>
+                <span class="font-bold text-slate-800 text-sm">学习</span>
+              </div>
+              <span class="text-[11px] text-slate-400">核心模块与复盘</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <select id="study-subject" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none">
+                <option value="英语阅读">英语阅读</option>
+                <option value="编程算法">编程算法</option>
+                <option value="专业课/考证">专业课/考证</option>
+                <option value="深度阅读">深度阅读</option>
+                <option value="写作输出">写作输出</option>
+              </select>
+              <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5">
+                <span class="text-[11px] text-slate-400 shrink-0">完成</span>
+                <input id="study-done" type="number" min="0" max="20" value="0" class="w-full bg-transparent text-xs font-bold text-center text-study focus:outline-none py-2" />
+                <span class="text-[11px] text-slate-400">/</span>
+                <input id="study-planned" type="number" min="1" max="20" value="3" class="w-full bg-transparent text-xs font-bold text-center text-slate-600 focus:outline-none py-2" />
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">有效时长</span>
+                <span class="font-bold text-study"><span id="study-duration-val">0</span> 分钟</span>
+              </div>
+              <input id="study-duration" type="range" min="0" max="360" step="10" value="0" class="w-full bg-blue-100 text-study" />
+            </div>
+
+            <input id="study-note" type="text" placeholder="今日错题/卡点一句话（可选）" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-200" />
+          </div>
+
+          <!-- 3. 心情快录卡 -->
+          <div class="bg-white rounded-3xl p-4 shadow-card border-l-4 border-mood space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-mood-light text-mood flex items-center justify-center text-sm">☀️</span>
+                <span class="font-bold text-slate-800 text-sm">心情</span>
+              </div>
+              <span id="mood-score-label" class="text-xs font-bold text-mood">4 分 · 愉快</span>
+            </div>
+
+            <!-- 1-5分表情 -->
+            <div class="grid grid-cols-5 gap-2" id="mood-score-group">
+              <button type="button" data-val="1" class="mood-score-btn flex flex-col items-center py-2 rounded-2xl border border-slate-100 bg-slate-50 transition">
+                <span class="text-xl">😫</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">低落</span>
+              </button>
+              <button type="button" data-val="2" class="mood-score-btn flex flex-col items-center py-2 rounded-2xl border border-slate-100 bg-slate-50 transition">
+                <span class="text-xl">😕</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">疲惫</span>
+              </button>
+              <button type="button" data-val="3" class="mood-score-btn flex flex-col items-center py-2 rounded-2xl border border-slate-100 bg-slate-50 transition">
+                <span class="text-xl">😐</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">平淡</span>
+              </button>
+              <button type="button" data-val="4" class="mood-score-btn flex flex-col items-center py-2 rounded-2xl border border-slate-100 bg-slate-50 transition">
+                <span class="text-xl">🙂</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">不错</span>
+              </button>
+              <button type="button" data-val="5" class="mood-score-btn flex flex-col items-center py-2 rounded-2xl border border-slate-100 bg-slate-50 transition">
+                <span class="text-xl">😄</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">充实</span>
+              </button>
+            </div>
+
+            <!-- 情绪标签（最多2个） -->
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+                <span>情绪关键词（最多选 2 个）</span>
+                <span id="mood-tag-count">0/2</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5" id="mood-tags-group">
+                <button type="button" data-tag="平静" class="mood-tag-btn px-3 py-1 rounded-full text-xs border border-slate-200 text-slate-600 transition">平静</button>
+                <button type="button" data-tag="充实" class="mood-tag-btn px-3 py-1 rounded-full text-xs border border-slate-200 text-slate-600 transition">充实</button>
+                <button type="button" data-tag="专注" class="mood-tag-btn px-3 py-1 rounded-full text-xs border border-slate-200 text-slate-600 transition">专注</button>
+                <button type="button" data-tag="焦虑" class="mood-tag-btn px-3 py-1 rounded-full text-xs border border-slate-200 text-slate-600 transition">焦虑</button>
+                <button type="button" data-tag="疲惫" class="mood-tag-btn px-3 py-1 rounded-full text-xs border border-slate-200 text-slate-600 transition">疲惫</button>
+                <button type="button" data-tag="愉悦" class="mood-tag-btn px-3 py-1 rounded-full text-xs border border-slate-200 text-slate-600 transition">愉悦</button>
+              </div>
+            </div>
+
+            <input id="mood-note" type="text" placeholder="记录今天的心情或一句话备注" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-200" />
+          </div>
+
+          <!-- 保存按钮 -->
+          <button id="save-today-btn" class="w-full py-3.5 rounded-2xl bg-slate-900 text-white font-semibold text-sm shadow-lg shadow-slate-900/15 active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <span>💾</span> 保存今日记录
+          </button>
+        </section>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 2: 洞察 (Insights 分析页) -->
+      <!-- ===================================================== -->
+      <section id="view-insights" class="hidden view-enter px-4 pt-5 space-y-4">
+        <header class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-bold text-slate-800">数据洞察</h1>
+            <p id="insights-range-label" class="text-xs text-slate-400 mt-0.5">近 7 天统计与复盘</p>
+          </div>
+          <!-- 分段控件：周度 / 月度 / 年度 -->
+          <div class="bg-slate-200/70 p-1 rounded-2xl flex items-center gap-0.5" id="granularity-tabs">
+            <button data-range="week" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-800 shadow-sm transition">周度</button>
+            <button data-range="month" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 transition">月度</button>
+            <button data-range="year" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 transition">年度</button>
+          </div>
+        </header>
+
+        <!-- 核心指标概览卡 -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white rounded-3xl p-3.5 shadow-card">
+            <div class="text-[11px] font-medium text-exercise flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-exercise"></span>运动
+            </div>
+            <div class="mt-2">
+              <span id="kpi-ex-hours" class="text-xl font-bold text-slate-800">0</span>
+              <span class="text-[11px] text-slate-400 ml-0.5">h</span>
+            </div>
+            <div id="kpi-ex-sub" class="text-[11px] text-slate-400 mt-0.5">打卡 0 次</div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-3.5 shadow-card">
+            <div class="text-[11px] font-medium text-study flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-study"></span>学习
+            </div>
+            <div class="mt-2">
+              <span id="kpi-st-hours" class="text-xl font-bold text-slate-800">0</span>
+              <span class="text-[11px] text-slate-400 ml-0.5">h</span>
+            </div>
+            <div id="kpi-st-sub" class="text-[11px] text-slate-400 mt-0.5">完成率 0%</div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-3.5 shadow-card">
+            <div class="text-[11px] font-medium text-mood flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-mood"></span>心情
+            </div>
+            <div class="mt-2">
+              <span id="kpi-md-avg" class="text-xl font-bold text-slate-800">0</span>
+              <span class="text-[11px] text-slate-400 ml-0.5">分</span>
+            </div>
+            <div id="kpi-md-sub" class="text-[11px] text-slate-400 mt-0.5">平稳</div>
+          </div>
+        </div>
+
+        <!-- 交叉关联洞察卡 -->
+        <div class="bg-gradient-to-br from-emerald-50 via-white to-amber-50 rounded-3xl p-4 shadow-card border border-emerald-100/80">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <span>🔗</span> 习惯关联洞察
+            </span>
+            <span id="corr-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">正向促进</span>
+          </div>
+          <p id="corr-text" class="text-xs text-slate-600 leading-relaxed"></p>
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <div class="bg-white/80 rounded-2xl p-2.5 border border-emerald-100">
+              <div class="text-[11px] text-slate-400">运动日心情均值</div>
+              <div class="text-base font-bold text-exercise mt-0.5"><span id="corr-ex-mood">0.0</span> 分</div>
+            </div>
+            <div class="bg-white/80 rounded-2xl p-2.5 border border-slate-100">
+              <div class="text-[11px] text-slate-400">未运动日心情均值</div>
+              <div class="text-base font-bold text-slate-600 mt-0.5"><span id="corr-no-ex-mood">0.0</span> 分</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 自动复盘摘要卡（规则引擎） -->
+        <div class="bg-white rounded-3xl p-4 shadow-card space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <span>✨</span> 自动复盘摘要
+            </h2>
+            <span class="text-[11px] text-slate-400">实时规则分析</span>
+          </div>
+          <div id="auto-summary-list" class="space-y-2.5 text-xs"></div>
+        </div>
+
+        <!-- 周期趋势组合图 -->
+        <div class="bg-white rounded-3xl p-4 shadow-card space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">趋势组合图</h2>
+            <span class="text-[11px] text-slate-400">时长(min) & 心情(分)</span>
+          </div>
+          <div class="relative w-full h-52">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 分布图：运动类型 & 学习模块 -->
+        <div class="grid grid-cols-1 gap-3">
+          <div class="bg-white rounded-3xl p-4 shadow-card">
+            <h2 class="text-sm font-bold text-slate-800 mb-3">结构分布</h2>
+            <div class="grid grid-cols-2 gap-3 items-center">
+              <div class="flex flex-col items-center">
+                <div class="relative w-32 h-32">
+                  <canvas id="exDistChart"></canvas>
+                </div>
+                <span class="text-[11px] font-medium text-slate-500 mt-2">运动类型</span>
+              </div>
+              <div class="flex flex-col items-center">
+                <div class="relative w-32 h-32">
+                  <canvas id="studyDistChart"></canvas>
+                </div>
+                <span class="text-[11px] font-medium text-slate-500 mt-2">学习模块</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 打卡活跃热力图 -->
+        <div class="bg-white rounded-3xl p-4 shadow-card space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">活跃热力图</h2>
+            <div class="flex items-center gap-1 text-[10px] text-slate-400">
+              <span>少</span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-slate-100"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-200"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>
+              <span>多</span>
+            </div>
+          </div>
+          <div id="heatmap-grid" class="grid grid-cols-7 gap-1.5"></div>
+          <p id="heatmap-caption" class="text-[11px] text-slate-400 text-center"></p>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 3: 归档 (Archive 历史与导出页) -->
+      <!-- ===================================================== -->
+      <section id="view-archive" class="hidden view-enter px-4 pt-5 space-y-4">
+        <header class="flex items-center justify-between">
+          <div>
+            <h1 class="text-xl font-bold text-slate-800">历史归档</h1>
+            <p class="text-xs text-slate-400 mt-0.5">共已记录 <span id="archive-total-days" class="font-semibold text-slate-700">0</span> 天数据</p>
+          </div>
+          <div class="bg-slate-200/70 p-1 rounded-xl flex items-center gap-0.5">
+            <button id="archive-mode-list" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm">列表</button>
+            <button id="archive-mode-cal" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500">日历</button>
+          </div>
+        </header>
+
+        <!-- 数据备份与重置 -->
+        <div class="bg-white rounded-3xl p-4 shadow-card space-y-3">
+          <h2 class="text-sm font-bold text-slate-800">数据管理</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="export-json-btn" class="py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold active:scale-95 transition">📤 导出 JSON</button>
+            <button id="export-csv-btn" class="py-2.5 rounded-2xl bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95 transition">📊 导出 CSV</button>
+          </div>
+          <button id="reset-demo-btn" class="w-full py-2 rounded-2xl border border-dashed border-slate-300 text-slate-500 text-xs font-medium hover:bg-slate-50 transition">
+            🔄 恢复内置一年示例数据
+          </button>
+        </div>
+
+        <!-- 日历视图 -->
+        <div id="archive-calendar-view" class="hidden bg-white rounded-3xl p-4 shadow-card space-y-3">
+          <div class="flex items-center justify-between">
+            <button id="cal-prev-month" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-bold">‹</button>
+            <span id="cal-month-title" class="text-sm font-bold text-slate-800">2026年12月</span>
+            <button id="cal-next-month" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-bold">›</button>
+          </div>
+          <div class="grid grid-cols-7 text-center text-[11px] font-medium text-slate-400">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+          </div>
+          <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <!-- 列表视图 -->
+        <div id="archive-list-view" class="space-y-2.5"></div>
+      </section>
+
+    </main>
+
+    <!-- 详情弹窗 Modal（点击归档某一天打开） -->
+    <div id="detail-modal" class="hidden fixed sm:absolute inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full sm:rounded-3xl rounded-t-3xl p-5 space-y-4 max-h-[82%] overflow-y-auto no-scrollbar shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 id="modal-date" class="text-base font-bold text-slate-800">日期详情</h3>
+            <p id="modal-mood-summary" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+          <button id="close-modal-btn" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div id="modal-body" class="space-y-3 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- 底部 3 Tab 导航栏 -->
+    <nav class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-nav px-4 py-2 flex items-center justify-around z-30">
+      <button data-tab="today" class="nav-tab flex flex-col items-center gap-0.5 px-5 py-1.5 rounded-2xl text-slate-900 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+        </svg>
+        <span class="text-[11px] font-semibold">今日</span>
+      </button>
+
+      <button data-tab="insights" class="nav-tab flex flex-col items-center gap-0.5 px-5 py-1.5 rounded-2xl text-slate-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+        </svg>
+        <span class="text-[11px] font-semibold">洞察</span>
+      </button>
+
+      <button data-tab="archive" class="nav-tab flex flex-col items-center gap-0.5 px-5 py-1.5 rounded-2xl text-slate-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <span class="text-[11px] font-semibold">归档</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 常量与状态管理
+    // =========================================================================
+    const STORAGE_KEY = 'personal_life_dashboard_v1';
+    const MOOD_META = {
+      1: { emoji: '😫', label: '低落' },
+      2: { emoji: '😕', label: '疲惫' },
+      3: { emoji: '😐', label: '平淡' },
+      4: { emoji: '🙂', label: '不错' },
+      5: { emoji: '😄', label: '充实' },
+    };
+    const CAT_META = {
+      exercise: { label: '运动', dot: 'bg-exercise', badge: 'bg-emerald-50 text-emerald-700', border: 'border-emerald-200' },
+      study: { label: '学习', dot: 'bg-study', badge: 'bg-blue-50 text-blue-700', border: 'border-blue-200' },
+      mood: { label: '心情 / 其他', dot: 'bg-mood', badge: 'bg-amber-50 text-amber-700', border: 'border-amber-200' },
+    };
+
+    const TODAY = new Date();
+    const TODAY_KEY = formatDateKey(TODAY);
+
+    let state = {
+      records: {}, // { 'YYYY-MM-DD': DailyRecord }
+      activeTab: 'today',
+      range: 'week', // 'week' | 'month' | 'year'
+      calYear: TODAY.getFullYear(),
+      calMonth: TODAY.getMonth(), // 0-11
+    };
+
+    // 图表实例引用
+    let trendChartInst = null;
+    let exDistChartInst = null;
+    let studyDistChartInst = null;
+
+    // 格式化日期键 YYYY-MM-DD
+    function formatDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    // =========================================================================
+    // 2. 内置一整年模拟示例数据生成器（确定性+自然波动）
+    // =========================================================================
+    function generateYearMockData() {
+      const records = {};
+      const exTypes = ['有氧', '力量', '步行', '拉伸'];
+      const subjects = ['英语阅读', '编程算法', '专业课/考证', '深度阅读', '写作输出'];
+      const positiveNotes = [
+        '状态在线，早上运动完一整天脑子都很清醒。',
+        '把拖延的难题拆解后顺利搞定，很有成就感。',
+        '晚间散步听播客，整个人松弛了下来。',
+        '专注力不错，番茄钟效率比预期高。'
+      ];
+      const lowNotes = [
+        '连续熬夜有点疲惫，今天效率偏低。',
+        '久坐学习腰酸，下次一定要记得穿插拉伸。',
+        '遇到难点卡住有点焦虑，早点睡重启一下。'
+      ];
+      const studyNotes = [
+        '二刷动态规划状态转移方程',
+        '长难句倒装结构有点生疏',
+        '整理完第三章核心思维导图',
+        '听力连读辨音还需要多磨耳朵',
+        '复盘了本周的错题本'
+      ];
+
+      for (let i = 364; i >= 0; i--) {
+        const d = new Date(TODAY);
+        d.setDate(TODAY.getDate() - i);
+        const key = formatDateKey(d);
+        const dow = d.getDay();
+        const isWeekend = dow === 0 || dow === 6;
+
+        // 模拟季节与周内节奏，运动概率约 62%
+        const seed = (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) % 97;
+        const didExercise = (seed % 10 < (isWeekend ? 7 : 6)) || i === 0;
+        const exDuration = didExercise ? (20 + (seed % 6) * 10) : 0;
+        const exType = didExercise ? exTypes[seed % exTypes.length] : '有氧';
+        const exRpe = didExercise ? Math.min(5, Math.max(2, (seed % 4) + 2)) : 0;
+
+        // 学习数据
+        const stDuration = isWeekend ? (90 + (seed % 7) * 20) : (60 + (seed % 8) * 15);
+        const stPlanned = isWeekend ? 4 : 3;
+        const stDone = Math.max(1, Math.min(stPlanned, seed % 10 === 0 ? stPlanned - 1 : stPlanned));
+        const subject = subjects[(seed + dow) % subjects.length];
+
+        // 心情与运动呈真实正相关（运动日平均高约 0.8 分）
+        let moodScore = didExercise
+          ? (seed % 5 === 0 ? 3 : (seed % 2 === 0 ? 5 : 4))
+          : (seed % 4 === 0 ? 2 : (seed % 3 === 0 ? 4 : 3));
+        if (stDuration > 180 && !didExercise) moodScore = Math.max(1, moodScore - 1);
+
+        const moodTags = moodScore >= 4
+          ? (didExercise ? ['充实', '愉悦'] : ['平静', '专注'])
+          : (moodScore <= 2 ? ['疲惫', '焦虑'] : ['平静']);
+
+        const todos = [
+          { id: `${key}-t1`, title: didExercise ? `${exType} ${exDuration}分钟` : '轻度拉伸放松', cat: 'exercise', tag: `${didExercise ? exDuration : 15}min`, done: didExercise },
+          { id: `${key}-t2`, title: `${subject}核心任务`, cat: 'study', tag: `${stDuration}min`, done: stDone >= stPlanned },
+          { id: `${key}-t3`, title: '睡前写一句话复盘', cat: 'mood', tag: '3min', done: moodScore >= 3 }
+        ];
+
+        records[key] = {
+          date: key,
+          todos,
+          exercise: { done: didExercise, type: exType, duration: exDuration, rpe: exRpe },
+          study: { subject, duration: stDuration, planned: stPlanned, done: stDone, note: i % 3 === 0 ? studyNotes[seed % studyNotes.length] : '' },
+          mood: {
+            score: moodScore,
+            tags: moodTags,
+            note: moodScore >= 4 ? positiveNotes[seed % positiveNotes.length] : lowNotes[seed % lowNotes.length]
+          }
+        };
+      }
+
+      // 确保今天初始状态清新、有示例待办可直接操作
+      records[TODAY_KEY].todos = [
+        { id: 'td-1', title: '户外慢跑 5 公里', cat: 'exercise', tag: '35min', done: true },
+        { id: 'td-2', title: '睡前肩颈拉伸放松', cat: 'exercise', tag: '10min', done: false },
+        { id: 'td-3', title: '刷完 1 套英语阅读真题', cat: 'study', tag: '1套题', done: true },
+        { id: 'td-4', title: '整理算法动态规划笔记', cat: 'study', tag: '45min', done: false },
+        { id: 'td-5', title: '记录今日心情与卡点', cat: 'mood', tag: '2min', done: true },
+      ];
+      return records;
+    }
+
+    // 加载/保存 LocalStorage
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+            state.records = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('读取本地缓存失败，将使用示例数据', e);
+      }
+      state.records = generateYearMockData();
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+      } catch (e) {
+        console.warn('保存失败', e);
+      }
+    }
+
+    function getTodayRecord() {
+      if (!state.records[TODAY_KEY]) {
+        state.records[TODAY_KEY] = {
+          date: TODAY_KEY,
+          todos: [
+            { id: 'td-1', title: '运动 30 分钟', cat: 'exercise', tag: '30min', done: false },
+            { id: 'td-2', title: '完成今日核心学习', cat: 'study', tag: '60min', done: false },
+            { id: 'td-3', title: '一句话心情记录', cat: 'mood', tag: '1min', done: false },
+          ],
+          exercise: { done: false, type: '有氧', duration: 0, rpe: 3 },
+          study: { subject: '英语阅读', duration: 0, planned: 3, done: 0, note: '' },
+          mood: { score: 4, tags: ['平静'], note: '' },
+        };
+      }
+      return state.records[TODAY_KEY];
+    }
+
+    // 计算连续打卡天数
+    function calcStreak() {
+      let streak = 0;
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(TODAY);
+        d.setDate(TODAY.getDate() - i);
+        const rec = state.records[formatDateKey(d)];
+        if (rec && (rec.exercise.duration > 0 || rec.study.duration > 0 || rec.mood.score > 0)) {
+          streak++;
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    // =========================================================================
+    // 3. TAB 1: 今日页渲染与交互
+    // =========================================================================
+    function renderToday() {
+      const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      document.getElementById('today-weekday').textContent = weekdays[TODAY.getDay()];
+      document.getElementById('today-date-label').textContent = `${TODAY.getMonth() + 1}月${TODAY.getDate()}日`;
+      document.getElementById('streak-count').textContent = calcStreak();
+
+      const rec = getTodayRecord();
+      renderTodos(rec);
+      renderQuickEntry(rec);
+    }
+
+    function renderTodos(rec) {
+      const container = document.getElementById('todo-groups');
+      const total = rec.todos.length;
+      const done = rec.todos.filter(t => t.done).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('todo-done-count').textContent = done;
+      document.getElementById('todo-total-count').textContent = total;
+      document.getElementById('progress-ring-text').textContent = `${pct}%`;
+
+      const circ = 2 * Math.PI * 26;
+      const circle = document.getElementById('progress-ring-circle');
+      circle.style.strokeDashoffset = circ * (1 - pct / 100);
+      circle.style.stroke = pct === 100 ? '#10B981' : (pct >= 50 ? '#3B82F6' : '#F59E0B');
+
+      const groups = ['exercise', 'study', 'mood'];
+      container.innerHTML = groups.map(cat => {
+        const meta = CAT_META[cat];
+        const items = rec.todos.filter(t => t.cat === cat);
+        if (items.length === 0) return '';
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 px-1">
+              <span class="w-2 h-2 rounded-full ${meta.dot}"></span>
+              <span>${meta.label}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${items.map(item => `
+                <div class="flex items-center gap-2.5 p-2.5 rounded-2xl border ${item.done ? 'bg-slate-50/70 border-slate-100' : 'bg-white ' + meta.border} transition">
+                  <button data-toggle-id="${item.id}" class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${item.done ? 'bg-slate-800 border-slate-800 text-white' : 'border-slate-300'}">
+                    ${item.done ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </button>
+                  <span class="flex-1 text-xs font-medium ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(item.title)}</span>
+                  ${item.tag ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${meta.badge}">${escapeHtml(item.tag)}</span>` : ''}
+                  <button data-del-id="${item.id}" class="text-slate-300 hover:text-rose-400 text-xs px-1" title="删除">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderQuickEntry(rec) {
+      // 运动
+      document.getElementById('ex-duration').value = rec.exercise.duration;
+      document.getElementById('ex-duration-val').textContent = rec.exercise.duration;
+      const exBadge = document.getElementById('ex-status-badge');
+      if (rec.exercise.duration > 0) {
+        exBadge.textContent = '已运动';
+        exBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600';
+      } else {
+        exBadge.textContent = '未记录';
+        exBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+      }
+      document.querySelectorAll('.ex-type-btn').forEach(btn => {
+        const active = btn.dataset.val === rec.exercise.type;
+        btn.className = active
+          ? 'ex-type-btn py-2 rounded-xl text-xs font-semibold border border-exercise bg-exercise-light text-exercise transition'
+          : 'ex-type-btn py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-600 transition';
+      });
+      document.querySelectorAll('.ex-rpe-btn').forEach(btn => {
+        const active = Number(btn.dataset.val) === Number(rec.exercise.rpe);
+        btn.className = active
+          ? 'ex-rpe-btn w-7 h-7 rounded-lg text-xs font-bold bg-exercise text-white shadow-sm transition'
+          : 'ex-rpe-btn w-7 h-7 rounded-lg text-xs font-semibold border border-slate-200 text-slate-500 transition';
+      });
+
+      // 学习
+      document.getElementById('study-subject').value = rec.study.subject;
+      document.getElementById('study-done').value = rec.study.done;
+      document.getElementById('study-planned').value = rec.study.planned;
+      document.getElementById('study-duration').value = rec.study.duration;
+      document.getElementById('study-duration-val').textContent = rec.study.duration;
+      document.getElementById('study-note').value = rec.study.note || '';
+
+      // 心情
+      const sc = rec.mood.score || 4;
+      document.getElementById('mood-score-label').textContent = `${sc} 分 · ${MOOD_META[sc].label}`;
+      document.querySelectorAll('.mood-score-btn').forEach(btn => {
+        const active = Number(btn.dataset.val) === sc;
+        btn.className = active
+          ? 'mood-score-btn flex flex-col items-center py-2 rounded-2xl border-2 border-mood bg-mood-light scale-105 transition'
+          : 'mood-score-btn flex flex-col items-center py-2 rounded-2xl border border-slate-100 bg-slate-50 transition';
+      });
+      const tags = rec.mood.tags || [];
+      document.getElementById('mood-tag-count').textContent = `${tags.length}/2`;
+      document.querySelectorAll('.mood-tag-btn').forEach(btn => {
+        const active = tags.includes(btn.dataset.tag);
+        btn.className = active
+          ? 'mood-tag-btn px-3 py-1 rounded-full text-xs font-semibold bg-mood text-white border border-mood transition'
+          : 'mood-tag-btn px-3 py-1 rounded-full text-xs border border-slate-200 text-slate-600 transition';
+      });
+      document.getElementById('mood-note').value = rec.mood.note || '';
+    }
+
+    // =========================================================================
+    // 4. TAB 2: 洞察页统计、关联分析、自动总结与图表
+    // =========================================================================
+    function getRecordsInRange(range) {
+      const days = range === 'week' ? 7 : range === 'month' ? 30 : 365;
+      const list = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(TODAY);
+        d.setDate(TODAY.getDate() - i);
+        const key = formatDateKey(d);
+        if (state.records[key]) list.push(state.records[key]);
+      }
+      return list;
+    }
+
+    function renderInsights() {
+      const range = state.range;
+      const list = getRecordsInRange(range);
+      const labelMap = { week: '近 7 天统计与复盘', month: '近 30 天统计与复盘', year: '近 365 天年度报告' };
+      document.getElementById('insights-range-label').textContent = labelMap[range];
+
+      // KPI 聚合
+      const exDays = list.filter(r => r.exercise.duration > 0);
+      const exTotalMin = list.reduce((s, r) => s + r.exercise.duration, 0);
+      const stTotalMin = list.reduce((s, r) => s + r.study.duration, 0);
+      const stPlanned = list.reduce((s, r) => s + (r.study.planned || 1), 0);
+      const stDone = list.reduce((s, r) => s + (r.study.done || 0), 0);
+      const stRate = stPlanned ? Math.round((stDone / stPlanned) * 100) : 0;
+      const moodAvg = list.length ? (list.reduce((s, r) => s + r.mood.score, 0) / list.length) : 0;
+
+      document.getElementById('kpi-ex-hours').textContent = (exTotalMin / 60).toFixed(1);
+      document.getElementById('kpi-ex-sub').textContent = `打卡 ${exDays.length} 次`;
+      document.getElementById('kpi-st-hours').textContent = (stTotalMin / 60).toFixed(1);
+      document.getElementById('kpi-st-sub').textContent = `完成率 ${stRate}%`;
+      document.getElementById('kpi-md-avg').textContent = moodAvg.toFixed(1);
+      document.getElementById('kpi-md-sub').textContent = moodAvg >= 4 ? '整体愉悦' : (moodAvg >= 3 ? '状态平稳' : '偏低需关注');
+
+      // 交叉关联洞察：运动日 vs 未运动日心情均值
+      const noExDays = list.filter(r => r.exercise.duration === 0);
+      const exMood = exDays.length ? exDays.reduce((s, r) => s + r.mood.score, 0) / exDays.length : 0;
+      const noExMood = noExDays.length ? noExDays.reduce((s, r) => s + r.mood.score, 0) / noExDays.length : 0;
+      const diff = exMood - noExMood;
+
+      document.getElementById('corr-ex-mood').textContent = exMood.toFixed(1);
+      document.getElementById('corr-no-ex-mood').textContent = noExMood.toFixed(1);
+      const corrBadge = document.getElementById('corr-badge');
+      const corrText = document.getElementById('corr-text');
+      if (diff > 0.2) {
+        corrBadge.textContent = `高出 +${diff.toFixed(1)} 分`;
+        corrBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+        corrText.textContent = `数据分析显示：当你完成运动的日子，心情均值比未运动日高出 ${diff.toFixed(1)} 分，运动是你情绪最稳定的“充电器”。`;
+      } else {
+        corrBadge.textContent = '平稳关联';
+        corrBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        corrText.textContent = `当前周期内运动日与未运动日情绪差异较小（${diff.toFixed(1)} 分），建议继续积累数据观察长期趋势。`;
+      }
+
+      // 自动复盘摘要（规则引擎）
+      const summaryItems = [];
+      const exRatio = list.length ? Math.round((exDays.length / list.length) * 100) : 0;
+      summaryItems.push({
+        icon: '🌟',
+        title: '本周期亮点',
+        color: 'bg-emerald-50 border-emerald-100 text-emerald-900',
+        desc: `运动打卡率达到 ${exRatio}%（累计 ${(exTotalMin / 60).toFixed(1)} 小时），学习计划完成率 ${stRate}%，保持了很好的自律基底。`
+      });
+
+      // 检测过载风险：连续2天学习>120分钟且无运动
+      let overloadCount = 0;
+      for (let i = 1; i < list.length; i++) {
+        if (list[i].study.duration >= 120 && list[i].exercise.duration === 0 && list[i - 1].study.duration >= 120 && list[i - 1].exercise.duration === 0) {
+          overloadCount++;
+        }
+      }
+      const lowMoodDays = list.filter(r => r.mood.score <= 2);
+      summaryItems.push({
+        icon: '⚠️',
+        title: '风险预警',
+        color: 'bg-amber-50 border-amber-100 text-amber-900',
+        desc: overloadCount > 0
+          ? `检测到 ${overloadCount} 次“连续高强度学习但未运动”的过载信号，同时有 ${lowMoodDays.length} 天情绪低于 3 分，注意劳逸结合。`
+          : `本周期未出现明显连续过载风险，有 ${lowMoodDays.length} 天情绪较低（≤2分），多集中于休息不足的日子。`
+      });
+
+      summaryItems.push({
+        icon: '🎯',
+        title: '下周期调整建议',
+        color: 'bg-blue-50 border-blue-100 text-blue-900',
+        desc: exRatio < 60
+          ? '把运动门槛降到“每天 15 分钟快走或拉伸”，优先保住连续性，情绪均值有望提升 0.4 分以上。'
+          : '当前运动与学习节奏均衡，建议在学习时长超过 90 分钟的下午插入 10 分钟拉伸，进一步降低疲惫感。'
+      });
+
+      document.getElementById('auto-summary-list').innerHTML = summaryItems.map(item => `
+        <div class="p-3 rounded-2xl border ${item.color}">
+          <div class="font-bold mb-1">${item.icon} ${item.title}</div>
+          <div class="opacity-85 leading-relaxed">${item.desc}</div>
+        </div>
+      `).join('');
+
+      renderCharts(list, range);
+      renderHeatmap(list, range);
+    }
+
+    function renderCharts(list, range) {
+      // 聚合趋势数据
+      let labels = [], exSeries = [], stSeries = [], mdSeries = [];
+      if (range === 'year') {
+        // 按月聚合
+        const buckets = {};
+        list.forEach(r => {
+          const ym = r.date.slice(0, 7);
+          if (!buckets[ym]) buckets[ym] = { ex: 0, st: 0, mdSum: 0, count: 0 };
+          buckets[ym].ex += r.exercise.duration;
+          buckets[ym].st += r.study.duration;
+          buckets[ym].mdSum += r.mood.score;
+          buckets[ym].count++;
+        });
+        Object.keys(buckets).sort().forEach(ym => {
+          labels.push(`${parseInt(ym.slice(5))}月`);
+          exSeries.push(Math.round(buckets[ym].ex / 60)); // 小时
+          stSeries.push(Math.round(buckets[ym].st / 60));
+          mdSeries.push(Number((buckets[ym].mdSum / buckets[ym].count).toFixed(1)));
+        });
+      } else {
+        list.forEach(r => {
+          labels.push(r.date.slice(5));
+          exSeries.push(r.exercise.duration);
+          stSeries.push(r.study.duration);
+          mdSeries.push(r.mood.score);
+        });
+      }
+
+      if (trendChartInst) trendChartInst.destroy();
+      trendChartInst = new Chart(document.getElementById('trendChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: range === 'year' ? '运动(h)' : '运动(min)', data: exSeries, backgroundColor: '#10B981', borderRadius: 4, yAxisID: 'y', order: 2 },
+            { label: range === 'year' ? '学习(h)' : '学习(min)', data: stSeries, backgroundColor: '#3B82F6', borderRadius: 4, yAxisID: 'y', order: 2 },
+            { label: '心情(分)', data: mdSeries, type: 'line', borderColor: '#F59E0B', backgroundColor: '#F59E0B', tension: 0.35, pointRadius: range === 'month' ? 2 : 3, borderWidth: 2, yAxisID: 'y1', order: 1 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 9 } } },
+            y1: { position: 'right', min: 1, max: 5, grid: { display: false }, ticks: { stepSize: 1, font: { size: 9 } } }
+          }
+        }
+      });
+
+      // 运动类型分布
+      const exMap = {};
+      list.filter(r => r.exercise.duration > 0).forEach(r => {
+        exMap[r.exercise.type] = (exMap[r.exercise.type] || 0) + r.exercise.duration;
+      });
+      if (exDistChartInst) exDistChartInst.destroy();
+      exDistChartInst = new Chart(document.getElementById('exDistChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(exMap),
+          datasets: [{ data: Object.values(exMap), backgroundColor: ['#10B981', '#34D399', '#6EE7B7', '#A7F3D0'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false } } }
+      });
+
+      // 学习模块分布
+      const stMap = {};
+      list.forEach(r => {
+        if (r.study.duration > 0) stMap[r.study.subject] = (stMap[r.study.subject] || 0) + r.study.duration;
+      });
+      if (studyDistChartInst) studyDistChartInst.destroy();
+      studyDistChartInst = new Chart(document.getElementById('studyDistChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(stMap),
+          datasets: [{ data: Object.values(stMap), backgroundColor: ['#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#BFDBFE'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false } } }
+      });
+    }
+
+    function renderHeatmap(list, range) {
+      const grid = document.getElementById('heatmap-grid');
+      const recent = range === 'year' ? list.slice(-49) : list;
+      grid.innerHTML = recent.map(r => {
+        const score = (r.exercise.duration > 0 ? 1 : 0) + (r.study.duration >= 60 ? 1 : 0) + (r.mood.score >= 4 ? 1 : 0);
+        const cls = score === 3 ? 'bg-emerald-600' : score === 2 ? 'bg-emerald-400' : score === 1 ? 'bg-emerald-200' : 'bg-slate-100';
+        return `<button data-open-date="${r.date}" title="${r.date}" class="aspect-square rounded-md ${cls} transition active:scale-90"></button>`;
+      }).join('');
+      document.getElementById('heatmap-caption').textContent = `展示最近 ${recent.length} 天综合活跃度（点击格子可查看当日详情）`;
+    }
+
+    // =========================================================================
+    // 5. TAB 3: 归档页（列表 / 日历 / 详情弹窗 / 导出）
+    // =========================================================================
+    function renderArchive() {
+      const allKeys = Object.keys(state.records).sort().reverse();
+      document.getElementById('archive-total-days').textContent = allKeys.length;
+
+      // 列表视图（展示最近 45 天，保持流畅）
+      const listEl = document.getElementById('archive-list-view');
+      listEl.innerHTML = allKeys.slice(0, 45).map(key => {
+        const r = state.records[key];
+        const m = MOOD_META[r.mood.score] || MOOD_META[3];
+        return `
+          <button data-open-date="${key}" class="w-full text-left bg-white rounded-2xl p-3.5 shadow-card flex items-center justify-between active:scale-[0.99] transition">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-slate-800">${key}</span>
+                ${r.exercise.duration > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-semibold">🏃 ${r.exercise.duration}m</span>` : ''}
+                <span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-semibold">📚 ${r.study.duration}m</span>
+              </div>
+              <p class="text-xs text-slate-400 truncate mt-1">${escapeHtml(r.mood.note || r.study.note || '无文字备注')}</p>
+            </div>
+            <div class="flex flex-col items-center shrink-0 ml-3">
+              <span class="text-xl">${m.emoji}</span>
+              <span class="text-[10px] text-amber-600 font-semibold">${r.mood.score}分</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const y = state.calYear, m = state.calMonth;
+      document.getElementById('cal-month-title').textContent = `${y}年${m + 1}月`;
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const rec = state.records[key];
+        const hasEx = rec && rec.exercise.duration > 0;
+        const isToday = key === TODAY_KEY;
+        html += `
+          <button data-open-date="${key}" class="aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-medium ${isToday ? 'bg-slate-900 text-white font-bold' : (rec ? 'bg-slate-50 text-slate-700' : 'text-slate-300')} active:scale-90 transition">
+            <span>${d}</span>
+            <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${hasEx ? 'bg-emerald-500' : (rec ? 'bg-amber-400' : 'bg-transparent')}"></span>
+          </button>
+        `;
+      }
+      document.getElementById('cal-days-grid').innerHTML = html;
+    }
+
+    function openDetailModal(dateKey) {
+      const r = state.records[dateKey];
+      if (!r) { showToast('该日期暂无记录'); return; }
+      const m = MOOD_META[r.mood.score] || MOOD_META[3];
+      document.getElementById('modal-date').textContent = dateKey;
+      document.getElementById('modal-mood-summary').textContent = `${m.emoji} ${r.mood.score}分 · ${(r.mood.tags || []).join(' / ')}`;
+      document.getElementById('modal-body').innerHTML = `
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-100">
+          <div class="font-bold text-emerald-800 mb-1">🏃 运动</div>
+          <div class="text-emerald-700">${r.exercise.duration > 0 ? `${r.exercise.type} · ${r.exercise.duration} 分钟 · 体感强度 ${r.exercise.rpe}/5` : '当日未运动'}</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-blue-50 border border-blue-100">
+          <div class="font-bold text-blue-800 mb-1">📚 学习</div>
+          <div class="text-blue-700">${r.study.subject} · ${r.study.duration} 分钟 · 完成 ${r.study.done}/${r.study.planned}</div>
+          ${r.study.note ? `<div class="text-blue-600/80 mt-1">卡点笔记：${escapeHtml(r.study.note)}</div>` : ''}
+        </div>
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-100">
+          <div class="font-bold text-amber-800 mb-1">☀️ 心情备注</div>
+          <div class="text-amber-700">${escapeHtml(r.mood.note || '无备注')}</div>
+        </div>
+      `;
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    // =========================================================================
+    // 6. 事件绑定与 Tab 切换
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['today', 'insights', 'archive'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-tab flex flex-col items-center gap-0.5 px-5 py-1.5 rounded-2xl text-slate-900 transition'
+          : 'nav-tab flex flex-col items-center gap-0.5 px-5 py-1.5 rounded-2xl text-slate-400 transition';
+      });
+      document.getElementById('main-scroll').scrollTop = 0;
+      if (tab === 'insights') renderInsights();
+      if (tab === 'archive') renderArchive();
+    }
+
+    function bindEvents() {
+      // 底部 Tab
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // 新增 To-Do 面板
+      const addPanel = document.getElementById('add-todo-panel');
+      document.getElementById('open-add-todo-btn').addEventListener('click', () => {
+        addPanel.classList.toggle('hidden');
+        document.getElementById('new-todo-title').focus();
+      });
+      document.getElementById('cancel-add-todo-btn').addEventListener('click', () => addPanel.classList.add('hidden'));
+      document.getElementById('confirm-add-todo-btn').addEventListener('click', () => {
+        const title = document.getElementById('new-todo-title').value.trim();
+        if (!title) { showToast('请输入任务内容'); return; }
+        const rec = getTodayRecord();
+        rec.todos.push({
+          id: 'td-' + Date.now(),
+          title,
+          cat: document.getElementById('new-todo-cat').value,
+          tag: document.getElementById('new-todo-tag').value.trim(),
+          done: false
+        });
+        document.getElementById('new-todo-title').value = '';
+        document.getElementById('new-todo-tag').value = '';
+        addPanel.classList.add('hidden');
+        saveState();
+        renderTodos(rec);
+        showToast('已添加新任务');
+      });
+
+      // To-Do 勾选 / 删除（事件委托）
+      document.getElementById('todo-groups').addEventListener('click', e => {
+        const toggleBtn = e.target.closest('[data-toggle-id]');
+        const delBtn = e.target.closest('[data-del-id]');
+        const rec = getTodayRecord();
+        if (toggleBtn) {
+          const item = rec.todos.find(t => t.id === toggleBtn.dataset.toggleId);
+          if (item) { item.done = !item.done; saveState(); renderTodos(rec); }
+        } else if (delBtn) {
+          rec.todos = rec.todos.filter(t => t.id !== delBtn.dataset.delId);
+          saveState();
+          renderTodos(rec);
+        }
+      });
+
+      // 运动快录交互
+      document.getElementById('ex-type-group').addEventListener('click', e => {
+        const btn = e.target.closest('.ex-type-btn');
+        if (!btn) return;
+        const rec = getTodayRecord();
+        rec.exercise.type = btn.dataset.val;
+        renderQuickEntry(rec);
+      });
+      document.getElementById('ex-duration').addEventListener('input', e => {
+        const rec = getTodayRecord();
+        rec.exercise.duration = Number(e.target.value);
+        rec.exercise.done = rec.exercise.duration > 0;
+        document.getElementById('ex-duration-val').textContent = e.target.value;
+      });
+      document.getElementById('ex-rpe-group').addEventListener('click', e => {
+        const btn = e.target.closest('.ex-rpe-btn');
+        if (!btn) return;
+        const rec = getTodayRecord();
+        rec.exercise.rpe = Number(btn.dataset.val);
+        renderQuickEntry(rec);
+      });
+
+      // 学习快录交互
+      document.getElementById('study-duration').addEventListener('input', e => {
+        document.getElementById('study-duration-val').textContent = e.target.value;
+      });
+
+      // 心情快录交互
+      document.getElementById('mood-score-group').addEventListener('click', e => {
+        const btn = e.target.closest('.mood-score-btn');
+        if (!btn) return;
+        const rec = getTodayRecord();
+        rec.mood.score = Number(btn.dataset.val);
+        renderQuickEntry(rec);
+      });
+      document.getElementById('mood-tags-group').addEventListener('click', e => {
+        const btn = e.target.closest('.mood-tag-btn');
+        if (!btn) return;
+        const tag = btn.dataset.tag;
+        const rec = getTodayRecord();
+        const tags = rec.mood.tags || [];
+        if (tags.includes(tag)) {
+          rec.mood.tags = tags.filter(t => t !== tag);
+        } else {
+          if (tags.length >= 2) { showToast('最多选择 2 个情绪标签'); return; }
+          rec.mood.tags = [...tags, tag];
+        }
+        renderQuickEntry(rec);
+      });
+
+      // 保存今日记录
+      document.getElementById('save-today-btn').addEventListener('click', () => {
+        const rec = getTodayRecord();
+        rec.exercise.duration = Number(document.getElementById('ex-duration').value);
+        rec.exercise.done = rec.exercise.duration > 0;
+        rec.study.subject = document.getElementById('study-subject').value;
+        rec.study.done = Number(document.getElementById('study-done').value) || 0;
+        rec.study.planned = Number(document.getElementById('study-planned').value) || 1;
+        rec.study.duration = Number(document.getElementById('study-duration').value) || 0;
+        rec.study.note = document.getElementById('study-note').value.trim();
+        rec.mood.note = document.getElementById('mood-note').value.trim();
+        saveState();
+        renderToday();
+        showToast('✅ 今日记录已保存并同步洞察数据');
+      });
+
+      // 洞察粒度切换
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.range = btn.dataset.range;
+          document.querySelectorAll('.range-btn').forEach(b => {
+            b.className = b === btn
+              ? 'range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-800 shadow-sm transition'
+              : 'range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 transition';
+          });
+          renderInsights();
+        });
+      });
+
+      // 归档视图切换
+      const listBtn = document.getElementById('archive-mode-list');
+      const calBtn = document.getElementById('archive-mode-cal');
+      listBtn.addEventListener('click', () => {
+        document.getElementById('archive-list-view').classList.remove('hidden');
+        document.getElementById('archive-calendar-view').classList.add('hidden');
+        listBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm';
+        calBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500';
+      });
+      calBtn.addEventListener('click', () => {
+        document.getElementById('archive-list-view').classList.add('hidden');
+        document.getElementById('archive-calendar-view').classList.remove('hidden');
+        calBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm';
+        listBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500';
+      });
+      document.getElementById('cal-prev-month').addEventListener('click', () => {
+        state.calMonth--;
+        if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+        renderCalendar();
+      });
+      document.getElementById('cal-next-month').addEventListener('click', () => {
+        state.calMonth++;
+        if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+        renderCalendar();
+      });
+
+      // 打开日期详情弹窗（热力图、归档列表、日历共用）
+      document.addEventListener('click', e => {
+        const el = e.target.closest('[data-open-date]');
+        if (el) openDetailModal(el.dataset.openDate);
+      });
+      document.getElementById('close-modal-btn').addEventListener('click', () => {
+        document.getElementById('detail-modal').classList.add('hidden');
+      });
+      document.getElementById('detail-modal').addEventListener('click', e => {
+        if (e.target.id === 'detail-modal') document.getElementById('detail-modal').classList.add('hidden');
+      });
+
+      // 导出 JSON / CSV & 恢复示例数据
+      document.getElementById('export-json-btn').addEventListener('click', () => {
+        downloadFile(`life-dashboard-${TODAY_KEY}.json`, JSON.stringify(state.records, null, 2), 'application/json');
+        showToast('已导出 JSON 备份文件');
+      });
+      document.getElementById('export-csv-btn').addEventListener('click', () => {
+        const rows = [['日期', '运动类型', '运动时长(min)', '体感强度', '学习模块', '学习时长(min)', '计划数', '完成数', '心情分数', '情绪标签', '心情备注']];
+        Object.keys(state.records).sort().forEach(k => {
+          const r = state.records[k];
+          rows.push([
+            r.date, r.exercise.type, r.exercise.duration, r.exercise.rpe,
+            r.study.subject, r.study.duration, r.study.planned, r.study.done,
+            r.mood.score, (r.mood.tags || []).join('/'), `"${(r.mood.note || '').replace(/"/g, '""')}"`
+          ]);
+        });
+        downloadFile(`life-dashboard-${TODAY_KEY}.csv`, '\uFEFF' + rows.map(r => r.join(',')).join('\n'), 'text/csv;charset=utf-8');
+        showToast('已导出 CSV 表格文件');
+      });
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        state.records = generateYearMockData();
+        saveState();
+        renderToday();
+        renderArchive();
+        showToast('已恢复内置一年示例数据');
+      });
+    }
+
+    // 初始化启动
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      bindEvents();
+      renderToday();
+    });
+  </script>
+</body>
+</html>
