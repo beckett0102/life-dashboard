@@ -122,7 +122,7 @@
               </span>
             </div>
             <h1 id="today-date-label" class="text-xl font-bold text-slate-800 mt-0.5">12月22日</h1>
-            <p class="text-xs text-slate-400 mt-1">今日已完成 <span id="todo-done-count" class="font-semibold text-slate-700">0</span>/<span id="todo-total-count">0</span> 项待办</p>
+            <p class="text-xs text-slate-400 mt-1">今日已完成 <span id="todo-done-count" class="font-semibold text-slate-700">0</span>/<span id="todo-total-count" class="font-semibold text-slate-700">0</span> 项待办</p>
           </div>
 
           <!-- 进度环 -->
@@ -148,14 +148,29 @@
 
           <!-- 内联新增任务表单（默认隐藏） -->
           <div id="add-todo-panel" class="hidden bg-slate-50 rounded-2xl p-3 space-y-2.5 border border-slate-100">
-            <input id="new-todo-title" type="text" placeholder="输入任务内容，例如：慢跑 5 公里" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
-            <div class="flex items-center gap-2">
-              <select id="new-todo-cat" class="flex-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none">
+            <input id="new-todo-title" type="text" placeholder="输入任务内容，例如：高位下拉 / 刷1套真题" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="new-todo-cat" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none">
                 <option value="exercise">🟢 运动</option>
                 <option value="study">🔵 学习</option>
                 <option value="mood">🟡 心情/其他</option>
               </select>
-              <input id="new-todo-tag" type="text" placeholder="标签如 30min" class="w-28 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none" />
+              <input id="new-todo-tag" type="text" placeholder="时长如 30min" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none" />
+            </div>
+            <div id="new-todo-subject-wrap" class="space-y-1.5">
+              <input id="new-todo-subject" type="text" list="subject-datalist" placeholder="科目/部位，如：肩部、腿部、数字经济" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-slate-300" />
+              <datalist id="subject-datalist">
+                <option value="肩部"></option>
+                <option value="腿部"></option>
+                <option value="背部"></option>
+                <option value="核心"></option>
+                <option value="有氧"></option>
+                <option value="数字经济"></option>
+                <option value="经济学基础"></option>
+                <option value="中国经济"></option>
+                <option value="英语"></option>
+              </datalist>
+              <div id="subject-presets" class="flex flex-wrap gap-1.5"></div>
             </div>
             <div class="flex justify-end gap-2">
               <button id="cancel-add-todo-btn" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-200/60">取消</button>
@@ -174,7 +189,7 @@
             <span class="text-[11px] text-slate-400">填完自动纳入周/月/年分析</span>
           </div>
 
-          <!-- 1. 运动快录卡 -->
+          <!-- 1. 运动快录卡（保留隐藏） -->
           <div style="display: none;" class="bg-white rounded-3xl p-4 shadow-card border-l-4 border-exercise space-y-3">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
@@ -183,16 +198,12 @@
               </div>
               <span id="ex-status-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">未记录</span>
             </div>
-
-            <!-- 类型选择 -->
             <div class="grid grid-cols-4 gap-2" id="ex-type-group">
               <button type="button" data-val="有氧" class="ex-type-btn py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-600 transition">有氧</button>
               <button type="button" data-val="力量" class="ex-type-btn py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-600 transition">力量</button>
               <button type="button" data-val="步行" class="ex-type-btn py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-600 transition">步行</button>
               <button type="button" data-val="拉伸" class="ex-type-btn py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-600 transition">拉伸</button>
             </div>
-
-            <!-- 时长滑块 -->
             <div class="space-y-1">
               <div class="flex justify-between text-xs">
                 <span class="text-slate-500">运动时长</span>
@@ -200,8 +211,6 @@
               </div>
               <input id="ex-duration" type="range" min="0" max="120" step="5" value="0" class="w-full bg-emerald-100 text-exercise" />
             </div>
-
-            <!-- 体感强度 -->
             <div class="flex items-center justify-between">
               <span class="text-xs text-slate-500">体感强度 (1–5)</span>
               <div class="flex gap-1.5" id="ex-rpe-group">
@@ -214,7 +223,7 @@
             </div>
           </div>
 
-          <!-- 2. 学习快录卡 -->
+          <!-- 2. 学习快录卡（保留隐藏） -->
           <div style="display: none;" class="bg-white rounded-3xl p-4 shadow-card border-l-4 border-study space-y-3">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
@@ -223,7 +232,6 @@
               </div>
               <span class="text-[11px] text-slate-400">核心模块与复盘</span>
             </div>
-
             <div class="grid grid-cols-2 gap-2">
               <select id="study-subject" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none">
                 <option value="英语阅读">英语阅读</option>
@@ -239,7 +247,6 @@
                 <input id="study-planned" type="number" min="1" max="20" value="3" class="w-full bg-transparent text-xs font-bold text-center text-slate-600 focus:outline-none py-2" />
               </div>
             </div>
-
             <div class="space-y-1">
               <div class="flex justify-between text-xs">
                 <span class="text-slate-500">有效时长</span>
@@ -247,7 +254,6 @@
               </div>
               <input id="study-duration" type="range" min="0" max="360" step="10" value="0" class="w-full bg-blue-100 text-study" />
             </div>
-
             <input id="study-note" type="text" placeholder="今日错题/卡点一句话（可选）" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-200" />
           </div>
 
@@ -261,7 +267,6 @@
               <span id="mood-score-label" class="text-xs font-bold text-mood">4 分 · 愉快</span>
             </div>
 
-            <!-- 1-5分表情 -->
             <div class="grid grid-cols-5 gap-2" id="mood-score-group">
               <button type="button" data-val="1" class="mood-score-btn flex flex-col items-center py-2 rounded-2xl border border-slate-100 bg-slate-50 transition">
                 <span class="text-xl">😫</span>
@@ -285,7 +290,6 @@
               </button>
             </div>
 
-            <!-- 情绪标签（最多2个） -->
             <div>
               <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
                 <span>情绪关键词（最多选 2 个）</span>
@@ -320,7 +324,6 @@
             <h1 class="text-xl font-bold text-slate-800">数据洞察</h1>
             <p id="insights-range-label" class="text-xs text-slate-400 mt-0.5">近 7 天统计与复盘</p>
           </div>
-          <!-- 分段控件：周度 / 月度 / 年度 -->
           <div class="bg-slate-200/70 p-1 rounded-2xl flex items-center gap-0.5" id="granularity-tabs">
             <button data-range="week" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-800 shadow-sm transition">周度</button>
             <button data-range="month" class="range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 transition">月度</button>
@@ -361,6 +364,25 @@
               <span class="text-[11px] text-slate-400 ml-0.5">分</span>
             </div>
             <div id="kpi-md-sub" class="text-[11px] text-slate-400 mt-0.5">平稳</div>
+          </div>
+        </div>
+
+        <!-- 科目/部位统计明细卡 -->
+        <div class="grid grid-cols-1 gap-3">
+          <div class="bg-white rounded-3xl p-4 shadow-card space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-800">🏋️ 运动科目/部位统计</h2>
+              <span id="subject-ex-total" class="text-[11px] text-slate-400">累计 0 min</span>
+            </div>
+            <div id="subject-ex-breakdown" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-4 shadow-card space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-800">📖 学习科目统计</h2>
+              <span id="subject-st-total" class="text-[11px] text-slate-400">累计 0 min</span>
+            </div>
+            <div id="subject-st-breakdown" class="space-y-2 text-xs"></div>
           </div>
         </div>
 
@@ -490,6 +512,17 @@
         <div id="archive-list-view" class="space-y-2.5"></div>
       </section>
 
+      <!-- 每日全完成散花庆祝弹窗 -->
+      <div id="celebration-modal" class="hidden fixed sm:absolute inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-5">
+        <canvas id="confetti-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+        <div class="relative z-10 w-full max-w-xs bg-white rounded-3xl p-6 text-center shadow-2xl space-y-3 view-enter">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-50 text-3xl flex items-center justify-center">🎉</div>
+          <h3 id="celebration-title" class="text-lg font-bold text-slate-800">恭喜你已经坚持 1 天啦！</h3>
+          <p id="celebration-sub" class="text-xs text-slate-500 leading-relaxed">今天的全部待办都顺利完成，继续保持节奏～</p>
+          <button id="close-celebration-btn" class="w-full py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold active:scale-95 transition">太棒了，收下鼓励</button>
+        </div>
+      </div>
+
     </main>
 
     <!-- 详情弹窗 Modal（点击归档某一天打开） -->
@@ -537,6 +570,7 @@
     // 1. 常量与状态管理
     // =========================================================================
     const STORAGE_KEY = 'personal_life_dashboard_v1';
+    const CELEBRATION_KEY = 'personal_life_dashboard_celebrations_v1';
     const MOOD_META = {
       1: { emoji: '😫', label: '低落' },
       2: { emoji: '😕', label: '疲惫' },
@@ -549,24 +583,29 @@
       study: { label: '学习', dot: 'bg-study', badge: 'bg-blue-50 text-blue-700', border: 'border-blue-200' },
       mood: { label: '心情 / 其他', dot: 'bg-mood', badge: 'bg-amber-50 text-amber-700', border: 'border-amber-200' },
     };
+    const SUBJECT_PRESETS = {
+      exercise: ['肩部', '腿部', '背部', '核心', '有氧', '拉伸'],
+      study: ['数字经济', '经济学基础', '中国经济', '英语', '复盘'],
+      mood: [],
+    };
 
     const TODAY = new Date();
     const TODAY_KEY = formatDateKey(TODAY);
 
     let state = {
-      records: {}, // { 'YYYY-MM-DD': DailyRecord }
+      records: {},
       activeTab: 'today',
-      range: 'week', // 'week' | 'month' | 'year'
+      range: 'week',
       calYear: TODAY.getFullYear(),
-      calMonth: TODAY.getMonth(), // 0-11
+      calMonth: TODAY.getMonth(),
     };
 
-    // 图表实例引用
+    let celebrationMeta = { dates: [] };
+
     let trendChartInst = null;
     let exDistChartInst = null;
     let studyDistChartInst = null;
 
-    // 格式化日期键 YYYY-MM-DD
     function formatDateKey(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -582,13 +621,133 @@
       window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
+    function parseMinutes(tag = '') {
+      const s = String(tag || '').trim().toLowerCase();
+      if (!s) return 0;
+      const hMatch = s.match(/(\d+(?:\.\d+)?)\s*(h|小时)/);
+      if (hMatch) return Math.round(parseFloat(hMatch[1]) * 60);
+      const mMatch = s.match(/(\d+(?:\.\d+)?)\s*(min|m|分钟)?/);
+      return mMatch ? Math.round(parseFloat(mMatch[1])) : 0;
+    }
+
+    function inferSubject(item) {
+      if (item.subject && String(item.subject).trim()) return String(item.subject).trim();
+      const title = String(item.title || '');
+      if (item.cat === 'exercise') {
+        for (const k of ['肩部', '腿部', '背部', '核心', '有氧', '拉伸', '慢跑', '力量']) {
+          if (title.includes(k)) return k;
+        }
+        return '综合训练';
+      }
+      if (item.cat === 'study') {
+        for (const k of ['数字经济', '经济学', '中国经济', '英语', '算法']) {
+          if (title.includes(k)) return k;
+        }
+        return '未分类科目';
+      }
+      return '';
+    }
+
+    function loadCelebrations() {
+      try {
+        const raw = localStorage.getItem(CELEBRATION_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.dates)) celebrationMeta.dates = parsed.dates;
+        }
+      } catch (_) {}
+    }
+
+    function saveCelebrations() {
+      try {
+        localStorage.setItem(CELEBRATION_KEY, JSON.stringify(celebrationMeta));
+      } catch (_) {}
+    }
+
+    function calcPerfectStreak() {
+      const set = new Set(celebrationMeta.dates);
+      let streak = 0;
+      for (let i = 0; i < 3650; i++) {
+        const d = new Date(TODAY);
+        d.setDate(TODAY.getDate() - i);
+        if (set.has(formatDateKey(d))) streak++;
+        else break;
+      }
+      return streak;
+    }
+
+    function launchConfetti(durationMs = 2200) {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas || !canvas.parentElement) return;
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const colors = ['#10B981', '#3B82F6', '#F59E0B', '#EC4899', '#8B5CF6', '#EF4444'];
+      const pieces = Array.from({ length: 75 }, () => ({
+        x: rect.width * (0.2 + Math.random() * 0.6),
+        y: rect.height * 0.42,
+        vx: (Math.random() - 0.5) * 9,
+        vy: -6 - Math.random() * 7,
+        size: 5 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.25,
+        gravity: 0.28 + Math.random() * 0.12,
+      }));
+
+      const start = performance.now();
+      function frame(now) {
+        const elapsed = now - start;
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.vx *= 0.99;
+          p.rot += p.vr;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, 1 - elapsed / durationMs);
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        });
+        if (elapsed < durationMs) requestAnimationFrame(frame);
+        else ctx.clearRect(0, 0, rect.width, rect.height);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function checkTodayAllDone(rec) {
+      const list = rec.todos || [];
+      if (list.length === 0) return;
+      if (!list.every(t => t.done)) return;
+
+      if (!celebrationMeta.dates.includes(TODAY_KEY)) {
+        celebrationMeta.dates.push(TODAY_KEY);
+        celebrationMeta.dates.sort();
+        saveCelebrations();
+      }
+      const streak = calcPerfectStreak();
+      document.getElementById('celebration-title').textContent = `恭喜你已经坚持 ${streak} 天啦！`;
+      document.getElementById('celebration-sub').textContent = `今天 ${list.length}/${list.length} 项待办全部完成，明天继续保持～`;
+      document.getElementById('celebration-modal').classList.remove('hidden');
+      launchConfetti();
+    }
+
     // =========================================================================
-    // 2. 内置一整年模拟示例数据生成器（确定性+自然波动）
+    // 2. 内置一整年模拟示例数据生成器
     // =========================================================================
     function generateYearMockData() {
       const records = {};
       const exTypes = ['有氧', '力量', '步行', '拉伸'];
-      const subjects = ['英语阅读', '编程算法', '专业课/考证', '深度阅读', '写作输出'];
+      const exSubjects = ['肩部', '腿部', '背部', '核心', '有氧'];
+      const studySubjects = ['数字经济', '经济学基础', '中国经济', '英语'];
       const positiveNotes = [
         '状态在线，早上运动完一整天脑子都很清醒。',
         '把拖延的难题拆解后顺利搞定，很有成就感。',
@@ -601,10 +760,9 @@
         '遇到难点卡住有点焦虑，早点睡重启一下。'
       ];
       const studyNotes = [
-        '二刷动态规划状态转移方程',
-        '长难句倒装结构有点生疏',
-        '整理完第三章核心思维导图',
-        '听力连读辨音还需要多磨耳朵',
+        '梳理完核心概念与关键词',
+        '长难句结构还需要复盘',
+        '整理完本章框架笔记',
         '复盘了本周的错题本'
       ];
 
@@ -615,20 +773,18 @@
         const dow = d.getDay();
         const isWeekend = dow === 0 || dow === 6;
 
-        // 模拟季节与周内节奏，运动概率约 62%
         const seed = (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) % 97;
         const didExercise = (seed % 10 < (isWeekend ? 7 : 6)) || i === 0;
         const exDuration = didExercise ? (20 + (seed % 6) * 10) : 0;
         const exType = didExercise ? exTypes[seed % exTypes.length] : '有氧';
+        const exSubject = exSubjects[(seed + dow) % exSubjects.length];
         const exRpe = didExercise ? Math.min(5, Math.max(2, (seed % 4) + 2)) : 0;
 
-        // 学习数据
         const stDuration = isWeekend ? (90 + (seed % 7) * 20) : (60 + (seed % 8) * 15);
         const stPlanned = isWeekend ? 4 : 3;
         const stDone = Math.max(1, Math.min(stPlanned, seed % 10 === 0 ? stPlanned - 1 : stPlanned));
-        const subject = subjects[(seed + dow) % subjects.length];
+        const subject = studySubjects[(seed + dow) % studySubjects.length];
 
-        // 心情与运动呈真实正相关（运动日平均高约 0.8 分）
         let moodScore = didExercise
           ? (seed % 5 === 0 ? 3 : (seed % 2 === 0 ? 5 : 4))
           : (seed % 4 === 0 ? 2 : (seed % 3 === 0 ? 4 : 3));
@@ -639,9 +795,9 @@
           : (moodScore <= 2 ? ['疲惫', '焦虑'] : ['平静']);
 
         const todos = [
-          { id: `${key}-t1`, title: didExercise ? `${exType} ${exDuration}分钟` : '轻度拉伸放松', cat: 'exercise', tag: `${didExercise ? exDuration : 15}min`, done: didExercise },
-          { id: `${key}-t2`, title: `${subject}核心任务`, cat: 'study', tag: `${stDuration}min`, done: stDone >= stPlanned },
-          { id: `${key}-t3`, title: '睡前写一句话复盘', cat: 'mood', tag: '3min', done: moodScore >= 3 }
+          { id: `${key}-t1`, title: didExercise ? `${exType}训练` : '轻度拉伸放松', cat: 'exercise', subject: exSubject, tag: `${didExercise ? exDuration : 15}min`, done: didExercise },
+          { id: `${key}-t2`, title: `${subject}核心任务`, cat: 'study', subject, tag: `${stDuration}min`, done: stDone >= stPlanned },
+          { id: `${key}-t3`, title: '睡前写一句话复盘', cat: 'mood', subject: '', tag: '3min', done: moodScore >= 3 }
         ];
 
         records[key] = {
@@ -657,18 +813,16 @@
         };
       }
 
-      // 确保今天初始状态清新、有示例待办可直接操作
       records[TODAY_KEY].todos = [
-        { id: 'td-1', title: '户外慢跑 5 公里', cat: 'exercise', tag: '35min', done: true },
-        { id: 'td-2', title: '睡前肩颈拉伸放松', cat: 'exercise', tag: '10min', done: false },
-        { id: 'td-3', title: '刷完 1 套英语阅读真题', cat: 'study', tag: '1套题', done: true },
-        { id: 'td-4', title: '整理算法动态规划笔记', cat: 'study', tag: '45min', done: false },
-        { id: 'td-5', title: '记录今日心情与卡点', cat: 'mood', tag: '2min', done: true },
+        { id: 'td-1', title: '高位下拉与推举', cat: 'exercise', subject: '肩部', tag: '35min', done: true },
+        { id: 'td-2', title: '深蹲与腿举', cat: 'exercise', subject: '腿部', tag: '30min', done: false },
+        { id: 'td-3', title: '刷完 1 套英语阅读真题', cat: 'study', subject: '英语', tag: '40min', done: true },
+        { id: 'td-4', title: '整理数字经济重点笔记', cat: 'study', subject: '数字经济', tag: '45min', done: false },
+        { id: 'td-5', title: '记录今日心情与卡点', cat: 'mood', subject: '', tag: '2min', done: true },
       ];
       return records;
     }
 
-    // 加载/保存 LocalStorage
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -699,19 +853,18 @@
         state.records[TODAY_KEY] = {
           date: TODAY_KEY,
           todos: [
-            { id: 'td-1', title: '运动 30 分钟', cat: 'exercise', tag: '30min', done: false },
-            { id: 'td-2', title: '完成今日核心学习', cat: 'study', tag: '60min', done: false },
-            { id: 'td-3', title: '一句话心情记录', cat: 'mood', tag: '1min', done: false },
+            { id: 'td-1', title: '肩部训练', cat: 'exercise', subject: '肩部', tag: '30min', done: false },
+            { id: 'td-2', title: '完成今日核心学习', cat: 'study', subject: '数字经济', tag: '60min', done: false },
+            { id: 'td-3', title: '一句话心情记录', cat: 'mood', subject: '', tag: '1min', done: false },
           ],
           exercise: { done: false, type: '有氧', duration: 0, rpe: 3 },
-          study: { subject: '英语阅读', duration: 0, planned: 3, done: 0, note: '' },
+          study: { subject: '数字经济', duration: 0, planned: 3, done: 0, note: '' },
           mood: { score: 4, tags: ['平静'], note: '' },
         };
       }
       return state.records[TODAY_KEY];
     }
 
-    // 计算连续打卡天数
     function calcStreak() {
       let streak = 0;
       for (let i = 0; i < 365; i++) {
@@ -730,6 +883,25 @@
     // =========================================================================
     // 3. TAB 1: 今日页渲染与交互
     // =========================================================================
+    function renderSubjectPresets() {
+      const cat = document.getElementById('new-todo-cat').value;
+      const wrap = document.getElementById('new-todo-subject-wrap');
+      const input = document.getElementById('new-todo-subject');
+      const presetsEl = document.getElementById('subject-presets');
+
+      if (cat === 'mood') {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      input.placeholder = cat === 'exercise' ? '科目/部位，如：肩部、腿部' : '科目，如：数字经济、经济学基础';
+
+      const list = SUBJECT_PRESETS[cat] || [];
+      presetsEl.innerHTML = list.map(s => `
+        <button type="button" data-preset-subject="${escapeHtml(s)}" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] text-slate-600 hover:border-slate-400 transition">${escapeHtml(s)}</button>
+      `).join('');
+    }
+
     function renderToday() {
       const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
       document.getElementById('today-weekday').textContent = weekdays[TODAY.getDay()];
@@ -739,6 +911,7 @@
       const rec = getTodayRecord();
       renderTodos(rec);
       renderQuickEntry(rec);
+      renderSubjectPresets();
     }
 
     function renderTodos(rec) {
@@ -768,16 +941,20 @@
               <span>${meta.label}</span>
             </div>
             <div class="space-y-1.5">
-              ${items.map(item => `
-                <div class="flex items-center gap-2.5 p-2.5 rounded-2xl border ${item.done ? 'bg-slate-50/70 border-slate-100' : 'bg-white ' + meta.border} transition">
-                  <button data-toggle-id="${item.id}" class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${item.done ? 'bg-slate-800 border-slate-800 text-white' : 'border-slate-300'}">
-                    ${item.done ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
-                  </button>
-                  <span class="flex-1 text-xs font-medium ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(item.title)}</span>
-                  ${item.tag ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${meta.badge}">${escapeHtml(item.tag)}</span>` : ''}
-                  <button data-del-id="${item.id}" class="text-slate-300 hover:text-rose-400 text-xs px-1" title="删除">✕</button>
-                </div>
-              `).join('')}
+              ${items.map(item => {
+                const subj = cat === 'mood' ? '' : inferSubject(item);
+                return `
+                  <div class="flex items-center gap-2 p-2.5 rounded-2xl border ${item.done ? 'bg-slate-50/70 border-slate-100' : 'bg-white ' + meta.border} transition">
+                    <button data-toggle-id="${item.id}" class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${item.done ? 'bg-slate-800 border-slate-800 text-white' : 'border-slate-300'}">
+                      ${item.done ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                    </button>
+                    <span class="flex-1 text-xs font-medium ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(item.title)}</span>
+                    ${subj ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-medium shrink-0">${escapeHtml(subj)}</span>` : ''}
+                    ${item.tag ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${meta.badge}">${escapeHtml(item.tag)}</span>` : ''}
+                    <button data-del-id="${item.id}" class="text-slate-300 hover:text-rose-400 text-xs px-1 shrink-0" title="删除">✕</button>
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
@@ -785,7 +962,6 @@
     }
 
     function renderQuickEntry(rec) {
-      // 运动
       document.getElementById('ex-duration').value = rec.exercise.duration;
       document.getElementById('ex-duration-val').textContent = rec.exercise.duration;
       const exBadge = document.getElementById('ex-status-badge');
@@ -809,15 +985,13 @@
           : 'ex-rpe-btn w-7 h-7 rounded-lg text-xs font-semibold border border-slate-200 text-slate-500 transition';
       });
 
-      // 学习
-      document.getElementById('study-subject').value = rec.study.subject;
+      document.getElementById('study-subject').value = rec.study.subject || '英语阅读';
       document.getElementById('study-done').value = rec.study.done;
       document.getElementById('study-planned').value = rec.study.planned;
       document.getElementById('study-duration').value = rec.study.duration;
       document.getElementById('study-duration-val').textContent = rec.study.duration;
       document.getElementById('study-note').value = rec.study.note || '';
 
-      // 心情
       const sc = rec.mood.score || 4;
       document.getElementById('mood-score-label').textContent = `${sc} 分 · ${MOOD_META[sc].label}`;
       document.querySelectorAll('.mood-score-btn').forEach(btn => {
@@ -838,7 +1012,7 @@
     }
 
     // =========================================================================
-    // 4. TAB 2: 洞察页统计、关联分析、自动总结与图表
+    // 4. TAB 2: 洞察页统计、科目聚合、关联分析、自动总结与图表
     // =========================================================================
     function getRecordsInRange(range) {
       const days = range === 'week' ? 7 : range === 'month' ? 30 : 365;
@@ -852,16 +1026,78 @@
       return list;
     }
 
+    function aggregateSubjects(list, cat) {
+      const map = {};
+      let totalMin = 0;
+      list.forEach(r => {
+        const todos = r.todos || [];
+        const matched = todos.filter(t => t.cat === cat && t.done);
+        if (matched.length > 0) {
+          matched.forEach(t => {
+            const subj = inferSubject(t) || '未分类';
+            const mins = parseMinutes(t.tag);
+            if (!map[subj]) map[subj] = { minutes: 0, count: 0 };
+            map[subj].minutes += mins;
+            map[subj].count += 1;
+            totalMin += mins;
+          });
+        } else if (cat === 'exercise' && r.exercise && r.exercise.duration > 0) {
+          const subj = r.exercise.type || '综合训练';
+          if (!map[subj]) map[subj] = { minutes: 0, count: 0 };
+          map[subj].minutes += r.exercise.duration;
+          map[subj].count += 1;
+          totalMin += r.exercise.duration;
+        } else if (cat === 'study' && r.study && r.study.duration > 0) {
+          const subj = r.study.subject || '未分类科目';
+          if (!map[subj]) map[subj] = { minutes: 0, count: 0 };
+          map[subj].minutes += r.study.duration;
+          map[subj].count += 1;
+          totalMin += r.study.duration;
+        }
+      });
+      const entries = Object.entries(map).sort((a, b) => b[1].minutes - a[1].minutes || b[1].count - a[1].count);
+      return { totalMin, entries };
+    }
+
+    function renderSubjectBreakdown(elId, totalElId, agg, barColor) {
+      const el = document.getElementById(elId);
+      const totalEl = document.getElementById(totalElId);
+      totalEl.textContent = `累计 ${agg.totalMin} min`;
+      if (!agg.entries.length) {
+        el.innerHTML = `<div class="text-slate-400 text-xs">本周期暂无已完成科目记录</div>`;
+        return;
+      }
+      const maxMin = Math.max(1, ...agg.entries.map(([, v]) => v.minutes));
+      el.innerHTML = agg.entries.map(([subj, v]) => {
+        const pct = Math.max(6, Math.round((v.minutes / maxMin) * 100));
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700">${escapeHtml(subj)}</span>
+              <span class="text-slate-500">${v.minutes} min · ${v.count} 次</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full ${barColor}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderInsights() {
       const range = state.range;
       const list = getRecordsInRange(range);
       const labelMap = { week: '近 7 天统计与复盘', month: '近 30 天统计与复盘', year: '近 365 天年度报告' };
       document.getElementById('insights-range-label').textContent = labelMap[range];
 
-      // KPI 聚合
-      const exDays = list.filter(r => r.exercise.duration > 0);
-      const exTotalMin = list.reduce((s, r) => s + r.exercise.duration, 0);
-      const stTotalMin = list.reduce((s, r) => s + r.study.duration, 0);
+      const exAgg = aggregateSubjects(list, 'exercise');
+      const stAgg = aggregateSubjects(list, 'study');
+      renderSubjectBreakdown('subject-ex-breakdown', 'subject-ex-total', exAgg, 'bg-exercise');
+      renderSubjectBreakdown('subject-st-breakdown', 'subject-st-total', stAgg, 'bg-study');
+
+      const exDays = list.filter(r => r.exercise.duration > 0 || (r.todos || []).some(t => t.cat === 'exercise' && t.done));
+      const exTotalMin = exAgg.totalMin || list.reduce((s, r) => s + r.exercise.duration, 0);
+      const stTotalMin = stAgg.totalMin || list.reduce((s, r) => s + r.study.duration, 0);
       const stPlanned = list.reduce((s, r) => s + (r.study.planned || 1), 0);
       const stDone = list.reduce((s, r) => s + (r.study.done || 0), 0);
       const stRate = stPlanned ? Math.round((stDone / stPlanned) * 100) : 0;
@@ -874,7 +1110,6 @@
       document.getElementById('kpi-md-avg').textContent = moodAvg.toFixed(1);
       document.getElementById('kpi-md-sub').textContent = moodAvg >= 4 ? '整体愉悦' : (moodAvg >= 3 ? '状态平稳' : '偏低需关注');
 
-      // 交叉关联洞察：运动日 vs 未运动日心情均值
       const noExDays = list.filter(r => r.exercise.duration === 0);
       const exMood = exDays.length ? exDays.reduce((s, r) => s + r.mood.score, 0) / exDays.length : 0;
       const noExMood = noExDays.length ? noExDays.reduce((s, r) => s + r.mood.score, 0) / noExDays.length : 0;
@@ -894,17 +1129,18 @@
         corrText.textContent = `当前周期内运动日与未运动日情绪差异较小（${diff.toFixed(1)} 分），建议继续积累数据观察长期趋势。`;
       }
 
-      // 自动复盘摘要（规则引擎）
+      const topEx = exAgg.entries.slice(0, 2).map(([k, v]) => `${k} ${v.minutes}min`).join('、');
+      const topSt = stAgg.entries.slice(0, 2).map(([k, v]) => `${k} ${v.minutes}min`).join('、');
+
       const summaryItems = [];
       const exRatio = list.length ? Math.round((exDays.length / list.length) * 100) : 0;
       summaryItems.push({
         icon: '🌟',
         title: '本周期亮点',
         color: 'bg-emerald-50 border-emerald-100 text-emerald-900',
-        desc: `运动打卡率达到 ${exRatio}%（累计 ${(exTotalMin / 60).toFixed(1)} 小时），学习计划完成率 ${stRate}%，保持了很好的自律基底。`
+        desc: `运动打卡率 ${exRatio}%（${topEx || `累计 ${(exTotalMin / 60).toFixed(1)}h`}）；学习重点在 ${topSt || `累计 ${(stTotalMin / 60).toFixed(1)}h`}，完成率 ${stRate}%。`
       });
 
-      // 检测过载风险：连续2天学习>120分钟且无运动
       let overloadCount = 0;
       for (let i = 1; i < list.length; i++) {
         if (list[i].study.duration >= 120 && list[i].exercise.duration === 0 && list[i - 1].study.duration >= 120 && list[i - 1].exercise.duration === 0) {
@@ -937,15 +1173,13 @@
         </div>
       `).join('');
 
-      renderCharts(list, range);
+      renderCharts(list, range, exAgg, stAgg);
       renderHeatmap(list, range);
     }
 
-    function renderCharts(list, range) {
-      // 聚合趋势数据
+    function renderCharts(list, range, exAgg, stAgg) {
       let labels = [], exSeries = [], stSeries = [], mdSeries = [];
       if (range === 'year') {
-        // 按月聚合
         const buckets = {};
         list.forEach(r => {
           const ym = r.date.slice(0, 7);
@@ -957,7 +1191,7 @@
         });
         Object.keys(buckets).sort().forEach(ym => {
           labels.push(`${parseInt(ym.slice(5))}月`);
-          exSeries.push(Math.round(buckets[ym].ex / 60)); // 小时
+          exSeries.push(Math.round(buckets[ym].ex / 60));
           stSeries.push(Math.round(buckets[ym].st / 60));
           mdSeries.push(Number((buckets[ym].mdSum / buckets[ym].count).toFixed(1)));
         });
@@ -995,32 +1229,22 @@
         }
       });
 
-      // 运动类型分布
-      const exMap = {};
-      list.filter(r => r.exercise.duration > 0).forEach(r => {
-        exMap[r.exercise.type] = (exMap[r.exercise.type] || 0) + r.exercise.duration;
-      });
       if (exDistChartInst) exDistChartInst.destroy();
       exDistChartInst = new Chart(document.getElementById('exDistChart'), {
         type: 'doughnut',
         data: {
-          labels: Object.keys(exMap),
-          datasets: [{ data: Object.values(exMap), backgroundColor: ['#10B981', '#34D399', '#6EE7B7', '#A7F3D0'], borderWidth: 0 }]
+          labels: exAgg.entries.map(([k]) => k),
+          datasets: [{ data: exAgg.entries.map(([, v]) => Math.max(1, v.minutes)), backgroundColor: ['#10B981', '#34D399', '#6EE7B7', '#A7F3D0', '#059669'], borderWidth: 0 }]
         },
         options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false } } }
       });
 
-      // 学习模块分布
-      const stMap = {};
-      list.forEach(r => {
-        if (r.study.duration > 0) stMap[r.study.subject] = (stMap[r.study.subject] || 0) + r.study.duration;
-      });
       if (studyDistChartInst) studyDistChartInst.destroy();
       studyDistChartInst = new Chart(document.getElementById('studyDistChart'), {
         type: 'doughnut',
         data: {
-          labels: Object.keys(stMap),
-          datasets: [{ data: Object.values(stMap), backgroundColor: ['#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#BFDBFE'], borderWidth: 0 }]
+          labels: stAgg.entries.map(([k]) => k),
+          datasets: [{ data: stAgg.entries.map(([, v]) => Math.max(1, v.minutes)), backgroundColor: ['#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#BFDBFE'], borderWidth: 0 }]
         },
         options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false } } }
       });
@@ -1044,7 +1268,6 @@
       const allKeys = Object.keys(state.records).sort().reverse();
       document.getElementById('archive-total-days').textContent = allKeys.length;
 
-      // 列表视图（展示最近 45 天，保持流畅）
       const listEl = document.getElementById('archive-list-view');
       listEl.innerHTML = allKeys.slice(0, 45).map(key => {
         const r = state.records[key];
@@ -1097,17 +1320,16 @@
       const r = state.records[dateKey];
       if (!r) { showToast('该日期暂无记录'); return; }
       const m = MOOD_META[r.mood.score] || MOOD_META[3];
+      const todoItems = (r.todos || []).map(t => {
+        const subj = t.cat === 'mood' ? '' : ` [${escapeHtml(inferSubject(t))}]`;
+        return `<div class="flex justify-between text-slate-700"><span>${t.done ? '✅' : '⬜'} ${escapeHtml(t.title)}${subj}</span><span class="text-slate-400">${escapeHtml(t.tag || '')}</span></div>`;
+      }).join('');
       document.getElementById('modal-date').textContent = dateKey;
       document.getElementById('modal-mood-summary').textContent = `${m.emoji} ${r.mood.score}分 · ${(r.mood.tags || []).join(' / ')}`;
       document.getElementById('modal-body').innerHTML = `
-        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-100">
-          <div class="font-bold text-emerald-800 mb-1">🏃 运动</div>
-          <div class="text-emerald-700">${r.exercise.duration > 0 ? `${r.exercise.type} · ${r.exercise.duration} 分钟 · 体感强度 ${r.exercise.rpe}/5` : '当日未运动'}</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-blue-50 border border-blue-100">
-          <div class="font-bold text-blue-800 mb-1">📚 学习</div>
-          <div class="text-blue-700">${r.study.subject} · ${r.study.duration} 分钟 · 完成 ${r.study.done}/${r.study.planned}</div>
-          ${r.study.note ? `<div class="text-blue-600/80 mt-1">卡点笔记：${escapeHtml(r.study.note)}</div>` : ''}
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+          <div class="font-bold text-slate-800">📋 当日任务与科目</div>
+          ${todoItems || '<div class="text-slate-400">无任务</div>'}
         </div>
         <div class="p-3 rounded-2xl bg-amber-50 border border-amber-100">
           <div class="font-bold text-amber-800 mb-1">☀️ 心情备注</div>
@@ -1153,45 +1375,60 @@
     }
 
     function bindEvents() {
-      // 底部 Tab
       document.querySelectorAll('.nav-tab').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // 新增 To-Do 面板
       const addPanel = document.getElementById('add-todo-panel');
       document.getElementById('open-add-todo-btn').addEventListener('click', () => {
         addPanel.classList.toggle('hidden');
+        renderSubjectPresets();
         document.getElementById('new-todo-title').focus();
       });
+      document.getElementById('new-todo-cat').addEventListener('change', renderSubjectPresets);
+      document.getElementById('subject-presets').addEventListener('click', e => {
+        const btn = e.target.closest('[data-preset-subject]');
+        if (!btn) return;
+        document.getElementById('new-todo-subject').value = btn.dataset.presetSubject;
+      });
       document.getElementById('cancel-add-todo-btn').addEventListener('click', () => addPanel.classList.add('hidden'));
+
       document.getElementById('confirm-add-todo-btn').addEventListener('click', () => {
         const title = document.getElementById('new-todo-title').value.trim();
         if (!title) { showToast('请输入任务内容'); return; }
+        const cat = document.getElementById('new-todo-cat').value;
+        const tag = document.getElementById('new-todo-tag').value.trim();
+        const rawSubj = cat === 'mood' ? '' : document.getElementById('new-todo-subject').value.trim();
         const rec = getTodayRecord();
         rec.todos.push({
           id: 'td-' + Date.now(),
           title,
-          cat: document.getElementById('new-todo-cat').value,
-          tag: document.getElementById('new-todo-tag').value.trim(),
+          cat,
+          subject: rawSubj || (cat === 'exercise' ? '综合训练' : cat === 'study' ? '未分类科目' : ''),
+          tag,
           done: false
         });
         document.getElementById('new-todo-title').value = '';
         document.getElementById('new-todo-tag').value = '';
+        document.getElementById('new-todo-subject').value = '';
         addPanel.classList.add('hidden');
         saveState();
         renderTodos(rec);
         showToast('已添加新任务');
       });
 
-      // To-Do 勾选 / 删除（事件委托）
       document.getElementById('todo-groups').addEventListener('click', e => {
         const toggleBtn = e.target.closest('[data-toggle-id]');
         const delBtn = e.target.closest('[data-del-id]');
         const rec = getTodayRecord();
         if (toggleBtn) {
           const item = rec.todos.find(t => t.id === toggleBtn.dataset.toggleId);
-          if (item) { item.done = !item.done; saveState(); renderTodos(rec); }
+          if (item) {
+            item.done = !item.done;
+            saveState();
+            renderTodos(rec);
+            if (item.done) checkTodayAllDone(rec);
+          }
         } else if (delBtn) {
           rec.todos = rec.todos.filter(t => t.id !== delBtn.dataset.delId);
           saveState();
@@ -1199,7 +1436,15 @@
         }
       });
 
-      // 运动快录交互
+      document.getElementById('close-celebration-btn').addEventListener('click', () => {
+        document.getElementById('celebration-modal').classList.add('hidden');
+      });
+      document.getElementById('celebration-modal').addEventListener('click', e => {
+        if (e.target.id === 'celebration-modal') {
+          document.getElementById('celebration-modal').classList.add('hidden');
+        }
+      });
+
       document.getElementById('ex-type-group').addEventListener('click', e => {
         const btn = e.target.closest('.ex-type-btn');
         if (!btn) return;
@@ -1221,12 +1466,10 @@
         renderQuickEntry(rec);
       });
 
-      // 学习快录交互
       document.getElementById('study-duration').addEventListener('input', e => {
         document.getElementById('study-duration-val').textContent = e.target.value;
       });
 
-      // 心情快录交互
       document.getElementById('mood-score-group').addEventListener('click', e => {
         const btn = e.target.closest('.mood-score-btn');
         if (!btn) return;
@@ -1249,23 +1492,19 @@
         renderQuickEntry(rec);
       });
 
-      // 保存今日记录
       document.getElementById('save-today-btn').addEventListener('click', () => {
         const rec = getTodayRecord();
-        rec.exercise.duration = Number(document.getElementById('ex-duration').value);
+        const exFromTodos = (rec.todos || []).filter(t => t.cat === 'exercise' && t.done).reduce((s, t) => s + parseMinutes(t.tag), 0);
+        const stFromTodos = (rec.todos || []).filter(t => t.cat === 'study' && t.done).reduce((s, t) => s + parseMinutes(t.tag), 0);
+        rec.exercise.duration = exFromTodos || Number(document.getElementById('ex-duration').value) || 0;
         rec.exercise.done = rec.exercise.duration > 0;
-        rec.study.subject = document.getElementById('study-subject').value;
-        rec.study.done = Number(document.getElementById('study-done').value) || 0;
-        rec.study.planned = Number(document.getElementById('study-planned').value) || 1;
-        rec.study.duration = Number(document.getElementById('study-duration').value) || 0;
-        rec.study.note = document.getElementById('study-note').value.trim();
+        rec.study.duration = stFromTodos || Number(document.getElementById('study-duration').value) || 0;
         rec.mood.note = document.getElementById('mood-note').value.trim();
         saveState();
         renderToday();
         showToast('✅ 今日记录已保存并同步洞察数据');
       });
 
-      // 洞察粒度切换
       document.querySelectorAll('.range-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.range = btn.dataset.range;
@@ -1278,7 +1517,6 @@
         });
       });
 
-      // 归档视图切换
       const listBtn = document.getElementById('archive-mode-list');
       const calBtn = document.getElementById('archive-mode-cal');
       listBtn.addEventListener('click', () => {
@@ -1304,7 +1542,6 @@
         renderCalendar();
       });
 
-      // 打开日期详情弹窗（热力图、归档列表、日历共用）
       document.addEventListener('click', e => {
         const el = e.target.closest('[data-open-date]');
         if (el) openDetailModal(el.dataset.openDate);
@@ -1316,7 +1553,6 @@
         if (e.target.id === 'detail-modal') document.getElementById('detail-modal').classList.add('hidden');
       });
 
-      // 导出 JSON / CSV & 恢复示例数据
       document.getElementById('export-json-btn').addEventListener('click', () => {
         downloadFile(`life-dashboard-${TODAY_KEY}.json`, JSON.stringify(state.records, null, 2), 'application/json');
         showToast('已导出 JSON 备份文件');
@@ -1343,9 +1579,9 @@
       });
     }
 
-    // 初始化启动
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      loadCelebrations();
       bindEvents();
       renderToday();
     });
