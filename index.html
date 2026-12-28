@@ -491,7 +491,7 @@
             <button id="export-csv-btn" class="py-2.5 rounded-2xl bg-[#E4EFE7] text-[#16261E] text-xs font-semibold active:scale-95 transition">📊 导出 CSV</button>
           </div>
           <button id="reset-demo-btn" class="w-full py-2 rounded-2xl border border-dashed border-emerald-900/25 text-emerald-950/70 text-xs font-medium hover:bg-emerald-900/5 transition">
-            🔄 恢复内置一年示例数据
+            🔄 恢复内置示例数据（仅 12/23 及以后）
           </button>
         </div>
 
@@ -585,10 +585,9 @@
   <script>
     const STORAGE_KEY = 'personal_life_dashboard_v1';
     const CELEBRATION_KEY = 'personal_life_dashboard_celebrations_v1';
-    const SEED_CLEANUP_KEY = 'personal_life_dashboard_cleaned_nov_dec_v1';
+    const SEED_CLEANUP_KEY = 'personal_life_dashboard_cleaned_before_1223_v1';
     const INIT_FLAG_KEY = 'personal_life_dashboard_initialized_v1';
-    const SEED_START_KEY = '2026-11-12';
-    const SEED_END_KEY = '2026-12-22';
+    const KEEP_FROM_DATE_KEY = '2026-12-23';
 
     const MOOD_META = {
       1: { emoji: '😫', label: '低落' },
@@ -768,9 +767,9 @@
       return '';
     }
 
-    function purgeSeedDateRange(records) {
+    function purgeBeforeKeepDate(records) {
       Object.keys(records).forEach(k => {
-        if (k >= SEED_START_KEY && k <= SEED_END_KEY) {
+        if (k < KEEP_FROM_DATE_KEY) {
           delete records[k];
         }
       });
@@ -911,6 +910,8 @@
         const d = new Date(TODAY);
         d.setDate(TODAY.getDate() - i);
         const key = formatDateKey(d);
+        if (key < KEEP_FROM_DATE_KEY) continue;
+
         const dow = d.getDay();
         const isWeekend = dow === 0 || dow === 6;
 
@@ -959,14 +960,16 @@
         };
       }
 
-      records[TODAY_KEY].todos = [
-        { id: 'td-1', title: '高位下拉与推举', cat: 'exercise', subject: '肩部', tag: '35min', done: true },
-        { id: 'td-2', title: '深蹲与腿举', cat: 'exercise', subject: '腿部', tag: '30min', done: false },
-        { id: 'td-3', title: '刷完 1 套英语阅读真题', cat: 'study', subject: '英语', tag: '40min', done: true },
-        { id: 'td-4', title: '整理数字经济重点笔记', cat: 'study', subject: '数字经济', tag: '45min', done: false },
-        { id: 'td-5', title: '睡前温水泡脚', cat: 'wellness', subject: '泡脚', tag: '20min', done: false },
-        { id: 'td-6', title: '记录今日心情与卡点', cat: 'mood', subject: '', tag: '2min', done: true },
-      ];
+      if (records[TODAY_KEY]) {
+        records[TODAY_KEY].todos = [
+          { id: 'td-1', title: '高位下拉与推举', cat: 'exercise', subject: '肩部', tag: '35min', done: true },
+          { id: 'td-2', title: '深蹲与腿举', cat: 'exercise', subject: '腿部', tag: '30min', done: false },
+          { id: 'td-3', title: '刷完 1 套英语阅读真题', cat: 'study', subject: '英语', tag: '40min', done: true },
+          { id: 'td-4', title: '整理数字经济重点笔记', cat: 'study', subject: '数字经济', tag: '45min', done: false },
+          { id: 'td-5', title: '睡前温水泡脚', cat: 'wellness', subject: '泡脚', tag: '20min', done: false },
+          { id: 'td-6', title: '记录今日心情与卡点', cat: 'mood', subject: '', tag: '2min', done: true },
+        ];
+      }
       return records;
     }
 
@@ -978,7 +981,7 @@
           if (parsed && typeof parsed === 'object') {
             state.records = parsed;
             if (!localStorage.getItem(SEED_CLEANUP_KEY)) {
-              purgeSeedDateRange(state.records);
+              purgeBeforeKeepDate(state.records);
               localStorage.setItem(SEED_CLEANUP_KEY, '1');
               saveState();
             }
@@ -992,7 +995,7 @@
 
       if (!localStorage.getItem(INIT_FLAG_KEY)) {
         state.records = generateYearMockData();
-        purgeSeedDateRange(state.records);
+        purgeBeforeKeepDate(state.records);
         localStorage.setItem(SEED_CLEANUP_KEY, '1');
         localStorage.setItem(INIT_FLAG_KEY, '1');
         saveState();
@@ -1013,7 +1016,9 @@
       for (let i = 1; i <= maxLookbackDays; i++) {
         const d = new Date(TODAY);
         d.setDate(TODAY.getDate() - i);
-        const prevRec = state.records[formatDateKey(d)];
+        const key = formatDateKey(d);
+        if (key < KEEP_FROM_DATE_KEY) break;
+        const prevRec = state.records[key];
         if (prevRec && Array.isArray(prevRec.todos) && prevRec.todos.length > 0) {
           return prevRec.todos;
         }
@@ -1058,7 +1063,9 @@
       for (let i = 0; i < 365; i++) {
         const d = new Date(TODAY);
         d.setDate(TODAY.getDate() - i);
-        const rec = state.records[formatDateKey(d)];
+        const key = formatDateKey(d);
+        if (key < KEEP_FROM_DATE_KEY) break;
+        const rec = state.records[key];
         if (rec && (rec.exercise.duration > 0 || rec.study.duration > 0 || (rec.wellness && rec.wellness.duration > 0) || rec.mood.score > 0)) {
           streak++;
         } else {
@@ -1208,6 +1215,7 @@
         const d = new Date(TODAY);
         d.setDate(TODAY.getDate() - i);
         const key = formatDateKey(d);
+        if (key < KEEP_FROM_DATE_KEY) continue;
         if (state.records[key]) list.push(state.records[key]);
       }
       return list;
@@ -1280,7 +1288,7 @@
     function renderInsights() {
       const range = state.range;
       const list = getRecordsInRange(range);
-      const labelMap = { week: '近 7 天统计与复盘', month: '近 30 天统计与复盘', year: '近 365 天年度报告' };
+      const labelMap = { week: '近 7 天统计与复盘', month: '近 30 天统计与复盘', year: '年度统计与复盘（12/23 起）' };
       document.getElementById('insights-range-label').textContent = labelMap[range];
 
       const exAgg = aggregateSubjects(list, 'exercise');
@@ -1460,7 +1468,7 @@
     }
 
     function renderArchive() {
-      const allKeys = Object.keys(state.records).sort().reverse();
+      const allKeys = Object.keys(state.records).filter(k => k >= KEEP_FROM_DATE_KEY).sort().reverse();
       document.getElementById('archive-total-days').textContent = allKeys.length;
 
       const listEl = document.getElementById('archive-list-view');
@@ -1504,7 +1512,7 @@
       for (let i = 0; i < firstDay; i++) html += `<div></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const rec = state.records[key];
+        const rec = key >= KEEP_FROM_DATE_KEY ? state.records[key] : null;
         const hasEx = rec && rec.exercise.duration > 0;
         const isToday = key === TODAY_KEY;
         html += `
@@ -1518,7 +1526,7 @@
     }
 
     function openDetailModal(dateKey) {
-      const r = state.records[dateKey];
+      const r = dateKey >= KEEP_FROM_DATE_KEY ? state.records[dateKey] : null;
       if (!r) { showToast('该日期暂无记录'); return; }
       activeModalDateKey = dateKey;
       const m = MOOD_META[r.mood.score] || MOOD_META[3];
@@ -1731,80 +1739,4 @@
         document.getElementById('archive-list-view').classList.add('hidden');
         document.getElementById('archive-calendar-view').classList.remove('hidden');
         calBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-[#16261E] shadow-sm';
-        listBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-950/60';
-      });
-      document.getElementById('cal-prev-month').addEventListener('click', () => {
-        state.calMonth--;
-        if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
-        renderCalendar();
-      });
-      document.getElementById('cal-next-month').addEventListener('click', () => {
-        state.calMonth++;
-        if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
-        renderCalendar();
-      });
-
-      document.addEventListener('click', e => {
-        const el = e.target.closest('[data-open-date]');
-        if (el) openDetailModal(el.dataset.openDate);
-      });
-      document.getElementById('close-modal-btn').addEventListener('click', () => {
-        activeModalDateKey = null;
-        document.getElementById('detail-modal').classList.add('hidden');
-      });
-      document.getElementById('detail-modal').addEventListener('click', e => {
-        if (e.target.id === 'detail-modal') {
-          activeModalDateKey = null;
-          document.getElementById('detail-modal').classList.add('hidden');
-        }
-      });
-      document.getElementById('delete-modal-date-btn').addEventListener('click', () => {
-        if (!activeModalDateKey) return;
-        const target = activeModalDateKey;
-        delete state.records[target];
-        saveState();
-        activeModalDateKey = null;
-        document.getElementById('detail-modal').classList.add('hidden');
-        renderArchive();
-        if (state.activeTab === 'insights') renderInsights();
-        showToast(`已删除 ${target} 的归档记录`);
-      });
-
-      document.getElementById('export-json-btn').addEventListener('click', () => {
-        downloadFile(`life-dashboard-${TODAY_KEY}.json`, JSON.stringify(state.records, null, 2), 'application/json');
-        showToast('已导出 JSON 备份文件');
-      });
-      document.getElementById('export-csv-btn').addEventListener('click', () => {
-        const rows = [['日期', '运动类型', '运动时长(min)', '体感强度', '学习模块', '学习时长(min)', '养生时长(min)', '计划数', '完成数', '心情分数', '情绪标签', '心情备注']];
-        Object.keys(state.records).sort().forEach(k => {
-          const r = state.records[k];
-          rows.push([
-            r.date, r.exercise.type, r.exercise.duration, r.exercise.rpe,
-            r.study.subject, r.study.duration, (r.wellness && r.wellness.duration) || 0, r.study.planned, r.study.done,
-            r.mood.score, (r.mood.tags || []).join('/'), `"${(r.mood.note || '').replace(/"/g, '""')}"`
-          ]);
-        });
-        downloadFile(`life-dashboard-${TODAY_KEY}.csv`, '\uFEFF' + rows.map(r => r.join(',')).join('\n'), 'text/csv;charset=utf-8');
-        showToast('已导出 CSV 表格文件');
-      });
-      document.getElementById('reset-demo-btn').addEventListener('click', () => {
-        state.records = generateYearMockData();
-        purgeSeedDateRange(state.records);
-        localStorage.setItem(SEED_CLEANUP_KEY, '1');
-        localStorage.setItem(INIT_FLAG_KEY, '1');
-        saveState();
-        renderToday();
-        renderArchive();
-        showToast('已恢复示例数据（不含 11/12–12/22 默认区间）');
-      });
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      loadCelebrations();
-      bindEvents();
-      renderToday();
-    });
-  </script>
-</body>
-</html>
+        listBtn.className = 'px-2.5 py-1 rounded-lg text-xs
