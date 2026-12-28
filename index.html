@@ -360,7 +360,6 @@
           </div>
         </div>
 
-        <!-- 科目/部位/养生统计明细卡 -->
         <div class="grid grid-cols-1 gap-3">
           <div class="surface-card rounded-3xl p-4 shadow-card space-y-2.5">
             <div class="flex items-center justify-between">
@@ -387,7 +386,6 @@
           </div>
         </div>
 
-        <!-- 交叉关联洞察卡 -->
         <div class="bg-gradient-to-br from-[#E2EFE6] via-[#F7FBF8] to-[#ECF4EE] rounded-3xl p-4 shadow-card border border-emerald-900/10">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-bold text-[#16261E] flex items-center gap-1.5">
@@ -512,14 +510,25 @@
         <div id="archive-list-view" class="space-y-2.5"></div>
       </section>
 
-      <!-- 每日全完成散花庆祝弹窗 -->
+      <!-- 每日全完成散花庆祝弹窗（含世界名树图鉴与经典语录） -->
       <div id="celebration-modal" class="hidden fixed sm:absolute inset-0 z-50 bg-[#10261C]/50 backdrop-blur-[2px] flex items-center justify-center p-5">
         <canvas id="confetti-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
         <div class="relative z-10 w-full max-w-xs surface-card rounded-3xl p-6 text-center shadow-2xl space-y-3 view-enter">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-3xl flex items-center justify-center">🎉</div>
+          <div id="celebration-tree" class="w-28 h-28 mx-auto rounded-2xl bg-[#EEF5F0] border border-emerald-900/10 flex items-center justify-center p-2"></div>
+          <div class="space-y-0.5">
+            <div id="celebration-tree-name" class="text-sm font-bold text-[#1B4332] tracking-wide">巨杉（谢尔曼将军树）</div>
+            <div id="celebration-tree-origin" class="text-[11px] text-emerald-900/60">美国加州 · 巨型针叶树代表</div>
+          </div>
+
           <h3 id="celebration-title" class="text-lg font-bold text-[#16261E]">恭喜你已经坚持 1 天啦！</h3>
-          <p id="celebration-sub" class="text-xs text-slate-500 leading-relaxed">今天的全部待办都顺利完成，继续保持节奏～</p>
-          <button id="close-celebration-btn" class="w-full py-2.5 rounded-2xl bg-[#1B4332] text-emerald-50 text-xs font-semibold active:scale-95 transition">太棒了，收下鼓励</button>
+          <p id="celebration-sub" class="text-xs text-slate-500 leading-relaxed">今天的全部待办都顺利完成，明天会解锁新的树～</p>
+
+          <div class="bg-[#F2F7F4] rounded-2xl p-3 border border-emerald-900/10 text-left space-y-1">
+            <p id="celebration-quote" class="text-xs text-[#1B4332] leading-relaxed font-medium"></p>
+            <p id="celebration-quote-source" class="text-[10px] text-emerald-900/55 text-right"></p>
+          </div>
+
+          <button id="close-celebration-btn" class="w-full py-2.5 rounded-2xl bg-[#1B4332] text-emerald-50 text-xs font-semibold active:scale-95 transition">收下今日鼓励</button>
         </div>
       </div>
 
@@ -588,6 +597,133 @@
       mood: [],
     };
 
+    const TREE_GALLERY = [
+      {
+        name: '巨杉（谢尔曼将军树）',
+        origin: '美国加州 · 巨型针叶树代表',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M36 92 L41 26 L59 26 L64 92 Z" fill="#8D5524"/>
+          <ellipse cx="50" cy="24" rx="22" ry="12" fill="#15803D"/>
+          <ellipse cx="36" cy="34" rx="14" ry="9" fill="#16A34A"/>
+          <ellipse cx="64" cy="34" rx="14" ry="9" fill="#166534"/>
+          <ellipse cx="50" cy="92" rx="26" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      },
+      {
+        name: '猴面包树',
+        origin: '马达加斯加 / 非洲 · 储水瓶状树干',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M34 92 C31 70 33 48 42 36 L58 36 C67 48 69 70 66 92 Z" fill="#8D6E63"/>
+          <path d="M44 36 L26 18 M50 36 L50 14 M56 36 L74 18" stroke="#6D4C41" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="25" cy="18" r="8" fill="#4D7C0F"/>
+          <circle cx="50" cy="14" r="9" fill="#65A30D"/>
+          <circle cx="75" cy="18" r="8" fill="#4D7C0F"/>
+          <ellipse cx="50" cy="92" rx="24" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      },
+      {
+        name: '龙血树',
+        origin: '也门索科特拉岛 · 伞状树冠',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M46 92 L47 54 L53 54 L54 92 Z" fill="#78716C"/>
+          <path d="M48 56 L32 42 M52 56 L68 42" stroke="#57534E" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M16 42 Q50 22 84 42 Q50 48 16 42 Z" fill="#0F766E"/>
+          <path d="M24 38 Q50 26 76 38" stroke="#2DD4BF" stroke-width="2" fill="none"/>
+          <ellipse cx="50" cy="92" rx="20" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      },
+      {
+        name: '加州红杉',
+        origin: '美国太平洋沿岸 · 高耸林冠',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect x="45" y="18" width="10" height="74" rx="2" fill="#7C2D12"/>
+          <polygon points="50,8 30,36 70,36" fill="#14532D"/>
+          <polygon points="50,24 25,56 75,56" fill="#166534"/>
+          <polygon points="50,42 20,76 80,76" fill="#15803D"/>
+          <ellipse cx="50" cy="92" rx="24" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      },
+      {
+        name: '南极山毛榉',
+        origin: '南美高纬 / 新西兰 · 冷凉阔叶林',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect x="46" y="62" width="8" height="30" rx="3" fill="#5D4037"/>
+          <circle cx="50" cy="42" r="22" fill="#0D9488"/>
+          <circle cx="34" cy="48" r="14" fill="#14B8A6"/>
+          <circle cx="66" cy="48" r="14" fill="#115E59"/>
+          <ellipse cx="50" cy="92" rx="22" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      },
+      {
+        name: '约书亚树',
+        origin: '莫哈维沙漠 · 剑状叶簇',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M46 92 L46 46 L28 32 M52 60 L72 44" stroke="#78553A" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <circle cx="26" cy="30" r="10" fill="#65A30D"/>
+          <circle cx="49" cy="42" r="11" fill="#4D7C0F"/>
+          <circle cx="74" cy="42" r="10" fill="#65A30D"/>
+          <ellipse cx="50" cy="92" rx="20" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      },
+      {
+        name: '银杏',
+        origin: '东亚活化石 · 扇形秋叶',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect x="46" y="62" width="8" height="30" rx="3" fill="#6D4C41"/>
+          <circle cx="50" cy="42" r="23" fill="#F59E0B"/>
+          <circle cx="34" cy="48" r="15" fill="#FBBF24"/>
+          <circle cx="66" cy="48" r="15" fill="#D97706"/>
+          <ellipse cx="50" cy="92" rx="22" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      },
+      {
+        name: '樱花树',
+        origin: '东亚温带 · 春日花冠',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M46 92 Q48 70 46 58 L54 58 Q52 70 54 92 Z" fill="#5D4037"/>
+          <circle cx="50" cy="40" r="22" fill="#F9A8D4"/>
+          <circle cx="33" cy="46" r="14" fill="#FBCFE8"/>
+          <circle cx="67" cy="46" r="14" fill="#F472B6"/>
+          <ellipse cx="50" cy="92" rx="22" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      },
+      {
+        name: '胡杨',
+        origin: '西北荒漠河岸 · 耐旱金叶',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M44 92 Q40 70 48 48 L56 48 Q60 70 56 92 Z" fill="#8D6E63"/>
+          <ellipse cx="50" cy="36" rx="24" ry="18" fill="#EAB308"/>
+          <ellipse cx="36" cy="42" rx="13" ry="10" fill="#FACC15"/>
+          <ellipse cx="64" cy="42" rx="13" ry="10" fill="#CA8A04"/>
+          <ellipse cx="50" cy="92" rx="22" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      },
+      {
+        name: '翠竹',
+        origin: '东亚山地 · 分节挺拔',
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect x="42" y="18" width="5" height="74" rx="2" fill="#059669"/>
+          <rect x="55" y="28" width="5" height="64" rx="2" fill="#10B981"/>
+          <ellipse cx="33" cy="30" rx="10" ry="3.5" transform="rotate(-22 33 30)" fill="#34D399"/>
+          <ellipse cx="68" cy="38" rx="10" ry="3.5" transform="rotate(20 68 38)" fill="#059669"/>
+          <ellipse cx="50" cy="92" rx="20" ry="3.5" fill="#1B4332" opacity="0.14"/>
+        </svg>`
+      }
+    ];
+
+    const CLASSIC_QUOTES = [
+      { text: '“在科学上没有平坦的大道，只有不畏劳苦沿着陡峭山路攀登的人，才有希望达到光辉的顶点。”', source: '—— 马克思《资本论》' },
+      { text: '“前途是光明的，道路是曲折的。”', source: '—— 《毛泽东选集》' },
+      { text: '“我们的同志在困难的时候，要看到成绩，要看到光明，要提高我们的勇气。”', source: '—— 《毛泽东选集》' },
+      { text: '“哲学的任务不仅在于解释世界，问题在于改变世界。”', source: '—— 马克思《关于费尔巴哈的提纲》' },
+      { text: '“一切真知都是从直接经验发源的。”', source: '—— 《毛泽东选集·实践论》' },
+      { text: '“读书是学习，使用也是学习，而且是更重要的学习。”', source: '—— 《毛泽东选集》' },
+      { text: '“如果我们要想在生活中取得成就，我们就必须学会坚持和克服困难。”', source: '—— 马克思' },
+      { text: '“世界是你们的，也是我们的，但是归根结底是你们的。”', source: '—— 毛泽东' },
+      { text: '“只有那些懂得把自己的精力集中在主要目标上的人，才能真正有所成就。”', source: '—— 马克思' },
+      { text: '“没有调查，没有发言权。”', source: '—— 《毛泽东选集》' }
+    ];
+
     const TODAY = new Date();
     const TODAY_KEY = formatDateKey(TODAY);
 
@@ -611,6 +747,11 @@
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
+    }
+
+    function getDayOfYear(d) {
+      const start = new Date(d.getFullYear(), 0, 0);
+      return Math.floor((d - start) / (1000 * 60 * 60 * 24));
     }
 
     function showToast(msg) {
@@ -740,8 +881,18 @@
         saveCelebrations();
       }
       const streak = calcPerfectStreak();
+      const dayIdx = getDayOfYear(TODAY);
+      const tree = TREE_GALLERY[dayIdx % TREE_GALLERY.length];
+      const quote = CLASSIC_QUOTES[dayIdx % CLASSIC_QUOTES.length];
+
+      document.getElementById('celebration-tree').innerHTML = tree.svg;
+      document.getElementById('celebration-tree-name').textContent = tree.name;
+      document.getElementById('celebration-tree-origin').textContent = tree.origin;
       document.getElementById('celebration-title').textContent = `恭喜你已经坚持 ${streak} 天啦！`;
-      document.getElementById('celebration-sub').textContent = `今天 ${list.length}/${list.length} 项待办全部完成，明天继续保持～`;
+      document.getElementById('celebration-sub').textContent = `今天 ${list.length}/${list.length} 项待办全部完成，明天会解锁新的树～`;
+      document.getElementById('celebration-quote').textContent = quote.text;
+      document.getElementById('celebration-quote-source').textContent = quote.source;
+
       document.getElementById('celebration-modal').classList.remove('hidden');
       launchConfetti();
     }
@@ -852,21 +1003,46 @@
       }
     }
 
+    function findPreviousTodos(maxLookbackDays = 14) {
+      for (let i = 1; i <= maxLookbackDays; i++) {
+        const d = new Date(TODAY);
+        d.setDate(TODAY.getDate() - i);
+        const prevRec = state.records[formatDateKey(d)];
+        if (prevRec && Array.isArray(prevRec.todos) && prevRec.todos.length > 0) {
+          return prevRec.todos;
+        }
+      }
+      return null;
+    }
+
     function getTodayRecord() {
       if (!state.records[TODAY_KEY]) {
+        const prevTodos = findPreviousTodos();
+        const seededTodos = prevTodos
+          ? prevTodos.map((t, idx) => ({
+              id: `${TODAY_KEY}-td-${Date.now()}-${idx}`,
+              title: t.title,
+              cat: t.cat,
+              subject: t.subject || '',
+              tag: t.tag || '',
+              done: false,
+            }))
+          : [
+              { id: 'td-1', title: '肩部训练', cat: 'exercise', subject: '肩部', tag: '30min', done: false },
+              { id: 'td-2', title: '完成今日核心学习', cat: 'study', subject: '数字经济', tag: '60min', done: false },
+              { id: 'td-3', title: '睡前泡脚', cat: 'wellness', subject: '泡脚', tag: '20min', done: false },
+              { id: 'td-4', title: '一句话心情记录', cat: 'mood', subject: '', tag: '1min', done: false },
+            ];
+
         state.records[TODAY_KEY] = {
           date: TODAY_KEY,
-          todos: [
-            { id: 'td-1', title: '肩部训练', cat: 'exercise', subject: '肩部', tag: '30min', done: false },
-            { id: 'td-2', title: '完成今日核心学习', cat: 'study', subject: '数字经济', tag: '60min', done: false },
-            { id: 'td-3', title: '睡前泡脚', cat: 'wellness', subject: '泡脚', tag: '20min', done: false },
-            { id: 'td-4', title: '一句话心情记录', cat: 'mood', subject: '', tag: '1min', done: false },
-          ],
+          todos: seededTodos,
           exercise: { done: false, type: '有氧', duration: 0, rpe: 3 },
           study: { subject: '数字经济', duration: 0, planned: 3, done: 0, note: '' },
           wellness: { subject: '泡脚', duration: 0 },
           mood: { score: 4, tags: ['平静'], note: '' },
         };
+        saveState();
       }
       return state.records[TODAY_KEY];
     }
