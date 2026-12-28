@@ -510,25 +510,31 @@
         <div id="archive-list-view" class="space-y-2.5"></div>
       </section>
 
-      <!-- 每日全完成散花庆祝弹窗（含世界名树图鉴与经典语录） -->
-      <div id="celebration-modal" class="hidden fixed sm:absolute inset-0 z-50 bg-[#10261C]/50 backdrop-blur-[2px] flex items-center justify-center p-5">
+      <!-- 每日全完成散花庆祝弹窗（实景名树 + 振奋语录） -->
+      <div id="celebration-modal" class="hidden fixed sm:absolute inset-0 z-50 bg-[#10261C]/55 backdrop-blur-[2px] flex items-center justify-center p-4">
         <canvas id="confetti-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-        <div class="relative z-10 w-full max-w-xs surface-card rounded-3xl p-6 text-center shadow-2xl space-y-3 view-enter">
-          <div id="celebration-tree" class="w-28 h-28 mx-auto rounded-2xl bg-[#EEF5F0] border border-emerald-900/10 flex items-center justify-center p-2"></div>
-          <div class="space-y-0.5">
-            <div id="celebration-tree-name" class="text-sm font-bold text-[#1B4332] tracking-wide">巨杉（谢尔曼将军树）</div>
-            <div id="celebration-tree-origin" class="text-[11px] text-emerald-900/60">美国加州 · 巨型针叶树代表</div>
+        <div class="relative z-10 w-full max-w-sm surface-card rounded-3xl overflow-hidden shadow-2xl view-enter">
+          <!-- 实景树图头图 -->
+          <div class="relative h-44 w-full bg-[#1B4332]">
+            <img id="celebration-tree-img" src="" alt="" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0F241A]/85 via-[#0F241A]/20 to-transparent"></div>
+            <div class="absolute bottom-3 left-4 right-4 text-white">
+              <div id="celebration-tree-name" class="text-sm font-bold tracking-wide">巨杉 · 谢尔曼将军树</div>
+              <div id="celebration-tree-origin" class="text-[11px] text-emerald-100/80">美国加州 · 巨型针叶林生命力代表</div>
+            </div>
           </div>
 
-          <h3 id="celebration-title" class="text-lg font-bold text-[#16261E]">恭喜你已经坚持 1 天啦！</h3>
-          <p id="celebration-sub" class="text-xs text-slate-500 leading-relaxed">今天的全部待办都顺利完成，明天会解锁新的树～</p>
+          <div class="p-5 text-center space-y-3">
+            <h3 id="celebration-title" class="text-lg font-bold text-[#16261E]">恭喜你已经坚持 1 天啦！</h3>
+            <p id="celebration-sub" class="text-xs text-slate-500 leading-relaxed">今天全部待办都顺利完成，明天会解锁新的实景名树～</p>
 
-          <div class="bg-[#F2F7F4] rounded-2xl p-3 border border-emerald-900/10 text-left space-y-1">
-            <p id="celebration-quote" class="text-xs text-[#1B4332] leading-relaxed font-medium"></p>
-            <p id="celebration-quote-source" class="text-[10px] text-emerald-900/55 text-right"></p>
+            <div class="bg-[#F2F7F4] rounded-2xl p-3.5 border border-emerald-900/10 text-left space-y-1.5">
+              <p id="celebration-quote" class="text-xs text-[#16261E] leading-relaxed font-semibold"></p>
+              <p id="celebration-quote-source" class="text-[10px] text-emerald-900/60 text-right"></p>
+            </div>
+
+            <button id="close-celebration-btn" class="w-full py-2.5 rounded-2xl bg-[#1B4332] text-emerald-50 text-xs font-semibold active:scale-95 transition">收下今日力量</button>
           </div>
-
-          <button id="close-celebration-btn" class="w-full py-2.5 rounded-2xl bg-[#1B4332] text-emerald-50 text-xs font-semibold active:scale-95 transition">收下今日鼓励</button>
         </div>
       </div>
 
@@ -597,131 +603,92 @@
       mood: [],
     };
 
+    // 实景树木图库（优先尝试本地 trees/*.jpg 便于离线/GitHub Pages 稳定加载，失败自动回退到公开摄影图）
     const TREE_GALLERY = [
       {
-        name: '巨杉（谢尔曼将军树）',
-        origin: '美国加州 · 巨型针叶树代表',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <path d="M36 92 L41 26 L59 26 L64 92 Z" fill="#8D5524"/>
-          <ellipse cx="50" cy="24" rx="22" ry="12" fill="#15803D"/>
-          <ellipse cx="36" cy="34" rx="14" ry="9" fill="#16A34A"/>
-          <ellipse cx="64" cy="34" rx="14" ry="9" fill="#166534"/>
-          <ellipse cx="50" cy="92" rx="26" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
+        name: '巨杉 · 谢尔曼将军树',
+        origin: '美国加州内华达山脉 · 巨型生命力代表',
+        localSrc: 'trees/sequoia.jpg',
+        fallbackSrc: 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=80'
       },
       {
-        name: '猴面包树',
-        origin: '马达加斯加 / 非洲 · 储水瓶状树干',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <path d="M34 92 C31 70 33 48 42 36 L58 36 C67 48 69 70 66 92 Z" fill="#8D6E63"/>
-          <path d="M44 36 L26 18 M50 36 L50 14 M56 36 L74 18" stroke="#6D4C41" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="25" cy="18" r="8" fill="#4D7C0F"/>
-          <circle cx="50" cy="14" r="9" fill="#65A30D"/>
-          <circle cx="75" cy="18" r="8" fill="#4D7C0F"/>
-          <ellipse cx="50" cy="92" rx="24" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
+        name: '猴面包树大道',
+        origin: '马达加斯加 · 旱季蓄水的荒野图腾',
+        localSrc: 'trees/baobab.jpg',
+        fallbackSrc: 'https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?auto=format&fit=crop&w=900&q=80'
       },
       {
-        name: '龙血树',
-        origin: '也门索科特拉岛 · 伞状树冠',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <path d="M46 92 L47 54 L53 54 L54 92 Z" fill="#78716C"/>
-          <path d="M48 56 L32 42 M52 56 L68 42" stroke="#57534E" stroke-width="3.5" stroke-linecap="round"/>
-          <path d="M16 42 Q50 22 84 42 Q50 48 16 42 Z" fill="#0F766E"/>
-          <path d="M24 38 Q50 26 76 38" stroke="#2DD4BF" stroke-width="2" fill="none"/>
-          <ellipse cx="50" cy="92" rx="20" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
+        name: '太平洋红杉林',
+        origin: '北美西海岸 · 直刺云霄的森林群落',
+        localSrc: 'trees/redwood.jpg',
+        fallbackSrc: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80'
       },
       {
-        name: '加州红杉',
-        origin: '美国太平洋沿岸 · 高耸林冠',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <rect x="45" y="18" width="10" height="74" rx="2" fill="#7C2D12"/>
-          <polygon points="50,8 30,36 70,36" fill="#14532D"/>
-          <polygon points="50,24 25,56 75,56" fill="#166534"/>
-          <polygon points="50,42 20,76 80,76" fill="#15803D"/>
-          <ellipse cx="50" cy="92" rx="24" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
+        name: '迷雾古树林',
+        origin: '温带雨林 · 苔藓与根系共生的韧性',
+        localSrc: 'trees/rainforest.jpg',
+        fallbackSrc: 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=900&q=80'
       },
       {
-        name: '南极山毛榉',
-        origin: '南美高纬 / 新西兰 · 冷凉阔叶林',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <rect x="46" y="62" width="8" height="30" rx="3" fill="#5D4037"/>
-          <circle cx="50" cy="42" r="22" fill="#0D9488"/>
-          <circle cx="34" cy="48" r="14" fill="#14B8A6"/>
-          <circle cx="66" cy="48" r="14" fill="#115E59"/>
-          <ellipse cx="50" cy="92" rx="22" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
+        name: '金秋银杏林',
+        origin: '东亚 · 霜降之后依然耀眼的生命色',
+        localSrc: 'trees/ginkgo.jpg',
+        fallbackSrc: 'https://images.unsplash.com/photo-1507371341162-763b5e419408?auto=format&fit=crop&w=900&q=80'
       },
       {
-        name: '约书亚树',
-        origin: '莫哈维沙漠 · 剑状叶簇',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <path d="M46 92 L46 46 L28 32 M52 60 L72 44" stroke="#78553A" stroke-width="6" stroke-linecap="round" fill="none"/>
-          <circle cx="26" cy="30" r="10" fill="#65A30D"/>
-          <circle cx="49" cy="42" r="11" fill="#4D7C0F"/>
-          <circle cx="74" cy="42" r="10" fill="#65A30D"/>
-          <ellipse cx="50" cy="92" rx="20" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
+        name: '高山针叶林',
+        origin: '高海拔山脊 · 顶风立住的秩序',
+        localSrc: 'trees/pine.jpg',
+        fallbackSrc: 'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=900&q=80'
       },
       {
-        name: '银杏',
-        origin: '东亚活化石 · 扇形秋叶',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <rect x="46" y="62" width="8" height="30" rx="3" fill="#6D4C41"/>
-          <circle cx="50" cy="42" r="23" fill="#F59E0B"/>
-          <circle cx="34" cy="48" r="15" fill="#FBBF24"/>
-          <circle cx="66" cy="48" r="15" fill="#D97706"/>
-          <ellipse cx="50" cy="92" rx="22" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
+        name: '翠竹林海',
+        origin: '东亚山地 · 节节拔高、风过不折',
+        localSrc: 'trees/bamboo.jpg',
+        fallbackSrc: 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?auto=format&fit=crop&w=900&q=80'
       },
       {
-        name: '樱花树',
-        origin: '东亚温带 · 春日花冠',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <path d="M46 92 Q48 70 46 58 L54 58 Q52 70 54 92 Z" fill="#5D4037"/>
-          <circle cx="50" cy="40" r="22" fill="#F9A8D4"/>
-          <circle cx="33" cy="46" r="14" fill="#FBCFE8"/>
-          <circle cx="67" cy="46" r="14" fill="#F472B6"/>
-          <ellipse cx="50" cy="92" rx="22" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
-      },
-      {
-        name: '胡杨',
-        origin: '西北荒漠河岸 · 耐旱金叶',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <path d="M44 92 Q40 70 48 48 L56 48 Q60 70 56 92 Z" fill="#8D6E63"/>
-          <ellipse cx="50" cy="36" rx="24" ry="18" fill="#EAB308"/>
-          <ellipse cx="36" cy="42" rx="13" ry="10" fill="#FACC15"/>
-          <ellipse cx="64" cy="42" rx="13" ry="10" fill="#CA8A04"/>
-          <ellipse cx="50" cy="92" rx="22" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
-      },
-      {
-        name: '翠竹',
-        origin: '东亚山地 · 分节挺拔',
-        svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <rect x="42" y="18" width="5" height="74" rx="2" fill="#059669"/>
-          <rect x="55" y="28" width="5" height="64" rx="2" fill="#10B981"/>
-          <ellipse cx="33" cy="30" rx="10" ry="3.5" transform="rotate(-22 33 30)" fill="#34D399"/>
-          <ellipse cx="68" cy="38" rx="10" ry="3.5" transform="rotate(20 68 38)" fill="#059669"/>
-          <ellipse cx="50" cy="92" rx="20" ry="3.5" fill="#1B4332" opacity="0.14"/>
-        </svg>`
+        name: '晨光老橡树',
+        origin: '原野深处 · 时间沉淀下来的厚重',
+        localSrc: 'trees/oak.jpg',
+        fallbackSrc: 'https://images.unsplash.com/photo-1426604966848-d7adac402bff?auto=format&fit=crop&w=900&q=80'
       }
     ];
 
+    // 更有哲理、更具张力与行动感的摘句（侧重原著核心精神）
     const CLASSIC_QUOTES = [
-      { text: '“在科学上没有平坦的大道，只有不畏劳苦沿着陡峭山路攀登的人，才有希望达到光辉的顶点。”', source: '—— 马克思《资本论》' },
-      { text: '“前途是光明的，道路是曲折的。”', source: '—— 《毛泽东选集》' },
-      { text: '“我们的同志在困难的时候，要看到成绩，要看到光明，要提高我们的勇气。”', source: '—— 《毛泽东选集》' },
-      { text: '“哲学的任务不仅在于解释世界，问题在于改变世界。”', source: '—— 马克思《关于费尔巴哈的提纲》' },
-      { text: '“一切真知都是从直接经验发源的。”', source: '—— 《毛泽东选集·实践论》' },
-      { text: '“读书是学习，使用也是学习，而且是更重要的学习。”', source: '—— 《毛泽东选集》' },
-      { text: '“如果我们要想在生活中取得成就，我们就必须学会坚持和克服困难。”', source: '—— 马克思' },
-      { text: '“世界是你们的，也是我们的，但是归根结底是你们的。”', source: '—— 毛泽东' },
-      { text: '“只有那些懂得把自己的精力集中在主要目标上的人，才能真正有所成就。”', source: '—— 马克思' },
-      { text: '“没有调查，没有发言权。”', source: '—— 《毛泽东选集》' }
+      {
+        text: '“不畏浮云遮望眼”之外，更要记得：一张白纸，没有负担，好写最新最美的文字，好画最新最美的图画。',
+        source: '—— 《毛泽东选集》相关论述精神'
+      },
+      {
+        text: '“下定决心，不怕牺牲，排除万难，去争取胜利。”',
+        source: '—— 毛泽东《愚公移山》'
+      },
+      {
+        text: '“世上无难事，只要肯登攀。”',
+        source: '—— 毛泽东《水调歌头·重上井冈山》'
+      },
+      {
+        text: '“历史把那些为了拯救公众而牺牲自己、因而声名卓著的人称为最伟大的人物；经验则把那个为大多数人带来幸福的人称作最幸福的人。”',
+        source: '—— 马克思《青年在选择职业时的考虑》'
+      },
+      {
+        text: '“人只有靠自己的双手去创造世界，才能在现实中确证自己的力量。”',
+        source: '—— 马克思《1844年经济学哲学手稿》核心命题'
+      },
+      {
+        text: '“一万年太久，只争朝夕。”',
+        source: '—— 毛泽东《满江红·和郭沫若同志》'
+      },
+      {
+        text: '“星星之火，可以燎原。”',
+        source: '—— 《毛泽东选集》'
+      },
+      {
+        text: '“凡是要推翻一个政权，总要先造成舆论，先做意识形态方面的工作。”——把这句话落到自己身上：先重塑叙事，再夺回主权。',
+        source: '—— 《毛泽东选集》相关引文'
+      }
     ];
 
     const TODAY = new Date();
@@ -870,6 +837,17 @@
       requestAnimationFrame(frame);
     }
 
+    function setTreeImageWithFallback(imgEl, tree) {
+      imgEl.alt = tree.name;
+      imgEl.onerror = () => {
+        if (imgEl.dataset.fallbackApplied) return;
+        imgEl.dataset.fallbackApplied = '1';
+        imgEl.src = tree.fallbackSrc;
+      };
+      delete imgEl.dataset.fallbackApplied;
+      imgEl.src = tree.localSrc || tree.fallbackSrc;
+    }
+
     function checkTodayAllDone(rec) {
       const list = rec.todos || [];
       if (list.length === 0) return;
@@ -885,11 +863,11 @@
       const tree = TREE_GALLERY[dayIdx % TREE_GALLERY.length];
       const quote = CLASSIC_QUOTES[dayIdx % CLASSIC_QUOTES.length];
 
-      document.getElementById('celebration-tree').innerHTML = tree.svg;
+      setTreeImageWithFallback(document.getElementById('celebration-tree-img'), tree);
       document.getElementById('celebration-tree-name').textContent = tree.name;
       document.getElementById('celebration-tree-origin').textContent = tree.origin;
       document.getElementById('celebration-title').textContent = `恭喜你已经坚持 ${streak} 天啦！`;
-      document.getElementById('celebration-sub').textContent = `今天 ${list.length}/${list.length} 项待办全部完成，明天会解锁新的树～`;
+      document.getElementById('celebration-sub').textContent = `今天 ${list.length}/${list.length} 项待办全部完成，明天会解锁新的实景名树～`;
       document.getElementById('celebration-quote').textContent = quote.text;
       document.getElementById('celebration-quote-source').textContent = quote.source;
 
