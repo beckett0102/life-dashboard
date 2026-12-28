@@ -514,13 +514,12 @@
       <div id="celebration-modal" class="hidden fixed sm:absolute inset-0 z-50 bg-[#10261C]/55 backdrop-blur-[2px] flex items-center justify-center p-4">
         <canvas id="confetti-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
         <div class="relative z-10 w-full max-w-sm surface-card rounded-3xl overflow-hidden shadow-2xl view-enter">
-          <!-- 实景树图头图 -->
           <div class="relative h-44 w-full bg-[#1B4332]">
             <img id="celebration-tree-img" src="" alt="" class="w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-[#0F241A]/85 via-[#0F241A]/20 to-transparent"></div>
             <div class="absolute bottom-3 left-4 right-4 text-white">
               <div id="celebration-tree-name" class="text-sm font-bold tracking-wide">巨杉 · 谢尔曼将军树</div>
-              <div id="celebration-tree-origin" class="text-[11px] text-emerald-100/80">美国加州 · 巨型针叶林生命力代表</div>
+              <div id="celebration-tree-origin" class="text-[11px] text-emerald-100/80">美国加州内华达山脉 · 巨型生命力代表</div>
             </div>
           </div>
 
@@ -551,6 +550,9 @@
           <button id="close-modal-btn" class="w-8 h-8 rounded-full bg-[#E4EFE7] text-[#16261E] flex items-center justify-center font-bold">✕</button>
         </div>
         <div id="modal-body" class="space-y-3 text-xs"></div>
+        <button id="delete-modal-date-btn" class="w-full py-2.5 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold active:scale-95 transition">
+          🗑️ 删除当日归档记录
+        </button>
       </div>
     </div>
 
@@ -583,6 +585,11 @@
   <script>
     const STORAGE_KEY = 'personal_life_dashboard_v1';
     const CELEBRATION_KEY = 'personal_life_dashboard_celebrations_v1';
+    const SEED_CLEANUP_KEY = 'personal_life_dashboard_cleaned_nov_dec_v1';
+    const INIT_FLAG_KEY = 'personal_life_dashboard_initialized_v1';
+    const SEED_START_KEY = '2026-11-12';
+    const SEED_END_KEY = '2026-12-22';
+
     const MOOD_META = {
       1: { emoji: '😫', label: '低落' },
       2: { emoji: '😕', label: '疲惫' },
@@ -603,7 +610,6 @@
       mood: [],
     };
 
-    // 实景树木图库（优先尝试本地 trees/*.jpg 便于离线/GitHub Pages 稳定加载，失败自动回退到公开摄影图）
     const TREE_GALLERY = [
       {
         name: '巨杉 · 谢尔曼将军树',
@@ -655,10 +661,9 @@
       }
     ];
 
-    // 更有哲理、更具张力与行动感的摘句（侧重原著核心精神）
     const CLASSIC_QUOTES = [
       {
-        text: '“不畏浮云遮望眼”之外，更要记得：一张白纸，没有负担，好写最新最美的文字，好画最新最美的图画。',
+        text: '“一张白纸，没有负担，好写最新最美的文字，好画最新最美的图画。”',
         source: '—— 《毛泽东选集》相关论述精神'
       },
       {
@@ -686,7 +691,7 @@
         source: '—— 《毛泽东选集》'
       },
       {
-        text: '“凡是要推翻一个政权，总要先造成舆论，先做意识形态方面的工作。”——把这句话落到自己身上：先重塑叙事，再夺回主权。',
+        text: '“凡是要推翻一个政权，总要先造成舆论，先做意识形态方面的工作。”',
         source: '—— 《毛泽东选集》相关引文'
       }
     ];
@@ -703,6 +708,7 @@
     };
 
     let celebrationMeta = { dates: [] };
+    let activeModalDateKey = null;
 
     let trendChartInst = null;
     let exDistChartInst = null;
@@ -760,6 +766,14 @@
         return '日常养生';
       }
       return '';
+    }
+
+    function purgeSeedDateRange(records) {
+      Object.keys(records).forEach(k => {
+        if (k >= SEED_START_KEY && k <= SEED_END_KEY) {
+          delete records[k];
+        }
+      });
     }
 
     function loadCelebrations() {
@@ -961,16 +975,30 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+          if (parsed && typeof parsed === 'object') {
             state.records = parsed;
+            if (!localStorage.getItem(SEED_CLEANUP_KEY)) {
+              purgeSeedDateRange(state.records);
+              localStorage.setItem(SEED_CLEANUP_KEY, '1');
+              saveState();
+            }
+            localStorage.setItem(INIT_FLAG_KEY, '1');
             return;
           }
         }
       } catch (e) {
-        console.warn('读取本地缓存失败，将使用示例数据', e);
+        console.warn('读取本地缓存失败', e);
       }
-      state.records = generateYearMockData();
-      saveState();
+
+      if (!localStorage.getItem(INIT_FLAG_KEY)) {
+        state.records = generateYearMockData();
+        purgeSeedDateRange(state.records);
+        localStorage.setItem(SEED_CLEANUP_KEY, '1');
+        localStorage.setItem(INIT_FLAG_KEY, '1');
+        saveState();
+      } else {
+        state.records = {};
+      }
     }
 
     function saveState() {
@@ -1436,28 +1464,32 @@
       document.getElementById('archive-total-days').textContent = allKeys.length;
 
       const listEl = document.getElementById('archive-list-view');
-      listEl.innerHTML = allKeys.slice(0, 45).map(key => {
-        const r = state.records[key];
-        const m = MOOD_META[r.mood.score] || MOOD_META[3];
-        const wlMin = (r.wellness && r.wellness.duration) || 0;
-        return `
-          <button data-open-date="${key}" class="w-full text-left surface-card rounded-2xl p-3.5 shadow-card flex items-center justify-between active:scale-[0.99] transition">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-sm font-bold text-[#16261E]">${key}</span>
-                ${r.exercise.duration > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-semibold">🏃 ${r.exercise.duration}m</span>` : ''}
-                <span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-semibold">📚 ${r.study.duration}m</span>
-                ${wlMin > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[10px] font-semibold">🌿 ${wlMin}m</span>` : ''}
+      if (!allKeys.length) {
+        listEl.innerHTML = `<div class="surface-card rounded-2xl p-6 text-center text-xs text-slate-400">暂无归档记录</div>`;
+      } else {
+        listEl.innerHTML = allKeys.slice(0, 45).map(key => {
+          const r = state.records[key];
+          const m = MOOD_META[r.mood.score] || MOOD_META[3];
+          const wlMin = (r.wellness && r.wellness.duration) || 0;
+          return `
+            <button data-open-date="${key}" class="w-full text-left surface-card rounded-2xl p-3.5 shadow-card flex items-center justify-between active:scale-[0.99] transition">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-bold text-[#16261E]">${key}</span>
+                  ${r.exercise.duration > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-semibold">🏃 ${r.exercise.duration}m</span>` : ''}
+                  <span class="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-semibold">📚 ${r.study.duration}m</span>
+                  ${wlMin > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[10px] font-semibold">🌿 ${wlMin}m</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-400 truncate mt-1">${escapeHtml(r.mood.note || r.study.note || '无文字备注')}</p>
               </div>
-              <p class="text-xs text-slate-400 truncate mt-1">${escapeHtml(r.mood.note || r.study.note || '无文字备注')}</p>
-            </div>
-            <div class="flex flex-col items-center shrink-0 ml-3">
-              <span class="text-xl">${m.emoji}</span>
-              <span class="text-[10px] text-amber-600 font-semibold">${r.mood.score}分</span>
-            </div>
-          </button>
-        `;
-      }).join('');
+              <div class="flex flex-col items-center shrink-0 ml-3">
+                <span class="text-xl">${m.emoji}</span>
+                <span class="text-[10px] text-amber-600 font-semibold">${r.mood.score}分</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
 
       renderCalendar();
     }
@@ -1488,6 +1520,7 @@
     function openDetailModal(dateKey) {
       const r = state.records[dateKey];
       if (!r) { showToast('该日期暂无记录'); return; }
+      activeModalDateKey = dateKey;
       const m = MOOD_META[r.mood.score] || MOOD_META[3];
       const todoItems = (r.todos || []).map(t => {
         const subj = t.cat === 'mood' ? '' : ` [${escapeHtml(inferSubject(t))}]`;
@@ -1716,10 +1749,25 @@
         if (el) openDetailModal(el.dataset.openDate);
       });
       document.getElementById('close-modal-btn').addEventListener('click', () => {
+        activeModalDateKey = null;
         document.getElementById('detail-modal').classList.add('hidden');
       });
       document.getElementById('detail-modal').addEventListener('click', e => {
-        if (e.target.id === 'detail-modal') document.getElementById('detail-modal').classList.add('hidden');
+        if (e.target.id === 'detail-modal') {
+          activeModalDateKey = null;
+          document.getElementById('detail-modal').classList.add('hidden');
+        }
+      });
+      document.getElementById('delete-modal-date-btn').addEventListener('click', () => {
+        if (!activeModalDateKey) return;
+        const target = activeModalDateKey;
+        delete state.records[target];
+        saveState();
+        activeModalDateKey = null;
+        document.getElementById('detail-modal').classList.add('hidden');
+        renderArchive();
+        if (state.activeTab === 'insights') renderInsights();
+        showToast(`已删除 ${target} 的归档记录`);
       });
 
       document.getElementById('export-json-btn').addEventListener('click', () => {
@@ -1741,10 +1789,13 @@
       });
       document.getElementById('reset-demo-btn').addEventListener('click', () => {
         state.records = generateYearMockData();
+        purgeSeedDateRange(state.records);
+        localStorage.setItem(SEED_CLEANUP_KEY, '1');
+        localStorage.setItem(INIT_FLAG_KEY, '1');
         saveState();
         renderToday();
         renderArchive();
-        showToast('已恢复内置一年示例数据');
+        showToast('已恢复示例数据（不含 11/12–12/22 默认区间）');
       });
     }
 
